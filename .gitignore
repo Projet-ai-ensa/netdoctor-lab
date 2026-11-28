@@ -1,0 +1,16 @@
+# Containerlab generated files
+**/clab-*/
+
+# Python environments
+.venv/
+__pycache__/
+*.pyc
+
+# Experiment outputs
+*.log
+data/raw/
+data/processed/
+
+# Secrets
+.env
+*.key
