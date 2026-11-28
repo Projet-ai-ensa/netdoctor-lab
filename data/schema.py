@@ -2,14 +2,13 @@ SCHEMA_VERSION = "0.1"
 WINDOW_SECONDS = 30
 STRIDE_SECONDS = 10
 
-TARGETS = {
-    "server": "10.10.3.10",
-    "r1": "10.10.1.1",
-    "r2": "10.0.12.2",
-    "r3": "10.10.3.1",
-}
-METRICS = ["loss_pct", "rtt_mean_ms", "rtt_std_ms", "rtt_max_ms", "missing_count"]
+LINKS = ["r1_r2", "r1_r3", "r2_r3"]
+STATES = ["healthy", "packet_loss", "link_down"]
+LINK_LABELS = LINKS + ["none"]
 
-METADATA_COLUMNS = ["run_id", "session_id", "window_start_utc", "window_end_utc"]
-LABEL_COLUMNS = ["fault_type", "fault_target_link"]
-FEATURE_COLUMNS = [f"{t}_{m}" for t in TARGETS for m in METRICS]
+METADATA_COLUMNS = ["schema_version", "run_id", "session_id", "window_start_utc", "phase"]
+E2E_FEATURES = ["e2e_probes", "e2e_loss_pct", "e2e_rtt_ms", "throughput_mbps"]
+LINK_FEATURES = [f"{link}_{m}" for link in LINKS for m in ("loss_pct", "rtt_ms", "neighbor_up")]
+FEATURE_COLUMNS = E2E_FEATURES + LINK_FEATURES
+LABEL_COLUMNS = ["state", "link_id"]
+ALL_COLUMNS = METADATA_COLUMNS + FEATURE_COLUMNS + LABEL_COLUMNS
