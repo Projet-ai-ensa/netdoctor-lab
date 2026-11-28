@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+.pytest_cache/
+clab-*/
+*.pcap
+*.pcapng
+/data/raw/
+/data/processed/
+/artifacts/
