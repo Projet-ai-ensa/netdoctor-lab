@@ -1,0 +1,7 @@
+# Template owned by Imrane. Fill and validate before deployment.
+name: netdoctor-lab
+topology:
+  # TODO: Add r1, r2, r3, client and server with pinned container images.
+  nodes: {}
+  # TODO: Add client-r1, r1-r2, r2-r3, r1-r3 and r3-server.
+  links: []
