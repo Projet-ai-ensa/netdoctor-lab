@@ -10,3 +10,5 @@ clab-*/
 /data/raw/
 /data/processed/
 /artifacts/
+**/.ipynb_checkpoints/
+/experiments/notebooks/
