@@ -1,5 +1,5 @@
-run_id,session_id,topology_revision,seed,workload,fault_type,target_link_id,severity_pct,fault_start_utc,fault_restore_utc,injection_ok,recovery_verified
-run_h001,sess_h001,rev1,1,iperf_light,healthy,none,,,,true,true
-run_l001,sess_l001,rev1,2,iperf_light,packet_loss,r1_r3,10,2026-11-28T10:30:00Z,2026-11-28T10:31:00Z,true,true
-run_l002,sess_l002,rev1,3,iperf_light,packet_loss,r2_r3,10,2026-11-28T10:45:00Z,2026-11-28T10:46:00Z,true,true
-run_d001,sess_d001,rev1,4,iperf_light,link_down,r1_r3,,2026-11-28T11:00:00Z,2026-11-28T11:01:00Z,true,true
+run_id,session_id,topology_revision,seed,workload,fault_type,target_link_id,severity_pct,fault_start_utc,fault_restore_utc,injection_ok,recovery_verified,effect_verified_utc,restore_started_utc,observed_duration_seconds,mode,status
+run_h001,sess_001,rev1,1,iperf_light,healthy,none,,,,true,true,,,,mock,accepted
+run_l001,sess_001,rev1,2,iperf_light,packet_loss,r1_r3,10,2026-11-28T10:30:00Z,2026-11-28T10:31:40Z,true,true,2026-11-28T10:30:05Z,2026-11-28T10:31:35Z,90,mock,accepted
+run_l002,sess_002,rev1,3,iperf_light,packet_loss,r2_r3,10,2026-11-28T10:45:00Z,2026-11-28T10:46:40Z,true,true,2026-11-28T10:45:05Z,2026-11-28T10:46:35Z,90,mock,accepted
+run_d001,sess_002,rev1,4,iperf_light,link_down,r1_r3,,2026-11-28T11:00:00Z,2026-11-28T11:01:40Z,true,true,2026-11-28T11:00:05Z,2026-11-28T11:01:35Z,90,mock,accepted
