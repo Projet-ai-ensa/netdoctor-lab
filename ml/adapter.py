@@ -1,4 +1,4 @@
-import joblib
+﻿import joblib
 import pandas as pd
 
 
@@ -7,7 +7,7 @@ class TrainedModel:
 
     def __init__(self, path):
         bundle = joblib.load(path)
-        if bundle["schema_version"] != "0.1":
+        if bundle["schema_version"] != "0.2":
             raise ValueError("Model uses another schema version")
         self.state_model, self.link_model = bundle["models"]
         self.features = bundle["features"]
