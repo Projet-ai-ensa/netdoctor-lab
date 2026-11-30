@@ -1,0 +1,20 @@
+scenario_id: link_down
+description: "Simulate a network link failure"
+
+mode: simulated
+
+fault:
+  type: link_down
+  parameters:
+    target_link_id: null
+
+expected_state:
+  network_status: degraded
+  link_status: down
+
+cleanup:
+  required: true
+
+expected_recovery:
+  network_status: healthy
+  link_status: up
