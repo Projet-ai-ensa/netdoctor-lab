@@ -7,6 +7,7 @@ dashboard and tests keep working against the shared fixtures.
 """
 from __future__ import annotations
 
+import hashlib
 import os
 from typing import Protocol
 
@@ -71,11 +72,30 @@ def load_model() -> Model:
     """
     explicit = os.environ.get("NETDOCTOR_MODEL_PATH")
     path = explicit or DEFAULT_MODEL_PATH
+    fallback_reason = None
     if explicit or os.path.exists(path):
         try:
             from ml.adapter import TrainedModel  # needs joblib, pandas, scikit-learn
-            return TrainedModel(path)
-        except Exception:
+            model = TrainedModel(path)
+            model.provenance = {"kind": "trained_bundle",
+                                "source": "explicit_path" if explicit else "default_path",
+                                "bundle_file": os.path.basename(path),
+                                "bundle_sha256": _sha256(path)}
+            return model
+        except Exception as e:
             if explicit:
                 raise
-    return RuleModel()
+            fallback_reason = f"default bundle not usable: {type(e).__name__}"
+    model = RuleModel()
+    model.provenance = {"kind": "rule_baseline", "source": "fallback",
+                        "reason": fallback_reason or "no trained bundle found",
+                        "note": "not a trained model; the live trained-model gate is incomplete"}
+    return model
+
+
+def _sha256(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
