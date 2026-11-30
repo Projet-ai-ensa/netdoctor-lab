@@ -1,0 +1,10 @@
+{
+  "api_version": "v1",
+  "schema_version": "0.2",
+  "window_start_utc": "2026-11-28T11:00:00Z",
+  "status": "ok",
+  "state": "link_down",
+  "link_id": "r1_r3",
+  "data_gaps": ["throughput_mbps", "r1_r3_rtt_ms"],
+  "reasons": []
+}
