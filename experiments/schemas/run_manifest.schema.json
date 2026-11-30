@@ -1,20 +1,28 @@
-
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://netdoctor-lab/schemas/run_manifest.schema.json",
-  "title": "NetDoctor Lab Run Manifest",
-  "description": "Manifest describing a simulated network experiment run.",
+  "title": "NetDoctor Lab Simulation Run Manifest",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "run_id",
+    "session_id",
+    "topology_revision",
     "scenario_id",
     "mode",
     "seed",
     "workload",
     "started_at",
-    "target",
-    "severity",
+    "fault_type",
+    "target_link_id",
+    "severity_pct",
+    "planned_duration_seconds",
+    "fault_start_utc",
+    "fault_restore_utc",
+    "restored_at",
+    "observed_duration_seconds",
+    "injection_ok",
+    "recovery_verified",
     "status",
     "cleanup",
     "event_log"
@@ -24,21 +32,21 @@
       "type": "string",
       "minLength": 1
     },
+    "session_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "topology_revision": {
+      "type": "string",
+      "minLength": 1
+    },
     "scenario_id": {
       "type": "string",
-      "enum": [
-        "healthy",
-        "packet_loss",
-        "link_down"
-      ]
+      "enum": ["healthy", "packet_loss", "link_down"]
     },
     "mode": {
       "type": "string",
-      "enum": [
-        "simulated",
-        "dry-run",
-        "mock"
-      ]
+      "enum": ["simulated", "dry-run", "mock"]
     },
     "seed": {
       "type": ["integer", "null"]
@@ -50,22 +58,43 @@
       "type": "string",
       "format": "date-time"
     },
+    "fault_type": {
+      "type": "string",
+      "enum": ["healthy", "packet_loss", "link_down"]
+    },
+    "target_link_id": {
+      "type": "string",
+      "enum": ["none", "r1_r2", "r1_r3", "r2_r3"]
+    },
+    "severity_pct": {
+      "type": ["integer", "null"],
+      "enum": [2, 5, 10, 20, null]
+    },
+    "planned_duration_seconds": {
+      "type": ["integer", "null"],
+      "minimum": 0
+    },
+    "fault_start_utc": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "fault_restore_utc": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
     "restored_at": {
       "type": ["string", "null"],
       "format": "date-time"
     },
-    "target": {
-      "type": ["string", "null"]
+    "observed_duration_seconds": {
+      "type": ["integer", "null"],
+      "minimum": 0
     },
-    "severity": {
-      "type": ["string", "null"],
-      "enum": [
-        "low",
-        "medium",
-        "high",
-        "critical",
-        null
-      ]
+    "injection_ok": {
+      "type": "boolean"
+    },
+    "recovery_verified": {
+      "type": "boolean"
     },
     "status": {
       "type": "string",
@@ -77,9 +106,9 @@
       ]
     },
     "cleanup": {
-      "type": "object",
+      "type": ["object", "null"],
       "required": ["success"],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "success": {
           "type": "boolean"
@@ -89,15 +118,11 @@
         },
         "restored": {
           "type": "array",
-          "items": {
-            "type": "string"
-          }
+          "items": {"type": "string"}
         },
         "remaining_faults": {
           "type": "array",
-          "items": {
-            "type": "string"
-          }
+          "items": {"type": "string"}
         }
       }
     },
@@ -131,5 +156,52 @@
         }
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {"fault_type": {"const": "healthy"}},
+        "required": ["fault_type"]
+      },
+      "then": {
+        "properties": {
+          "target_link_id": {"const": "none"},
+          "severity_pct": {"const": null},
+          "fault_start_utc": {"const": null},
+          "fault_restore_utc": {"const": null},
+          "observed_duration_seconds": {"const": null}
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {"fault_type": {"const": "packet_loss"}},
+        "required": ["fault_type"]
+      },
+      "then": {
+        "properties": {
+          "target_link_id": {
+            "enum": ["r1_r2", "r1_r3", "r2_r3"]
+          },
+          "severity_pct": {
+            "enum": [2, 5, 10, 20]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {"fault_type": {"const": "link_down"}},
+        "required": ["fault_type"]
+      },
+      "then": {
+        "properties": {
+          "target_link_id": {
+            "enum": ["r1_r2", "r1_r3", "r2_r3"]
+          },
+          "severity_pct": {"const": null}
+        }
+      }
+    }
+  ]
 }

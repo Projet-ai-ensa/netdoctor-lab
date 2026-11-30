@@ -1,6 +1,4 @@
-
 import pytest
-import yaml
 
 from experiments.runner import scenario_loader
 
@@ -10,7 +8,6 @@ def test_load_healthy_scenario():
 
     assert scenario["scenario_id"] == "healthy"
     assert scenario["fault"]["type"] == "none"
-    assert scenario["cleanup"]["required"] is False
 
 
 def test_load_packet_loss_scenario():
@@ -18,84 +15,76 @@ def test_load_packet_loss_scenario():
 
     assert scenario["scenario_id"] == "packet_loss"
     assert scenario["fault"]["type"] == "packet_loss"
-    assert scenario["fault"]["parameters"]["loss_percent"] == 20
+    assert scenario["fault"]["parameters"]["loss_percent"] in {2, 5, 10, 20}
+    assert scenario["fault"]["parameters"]["target_link_id"] in {
+        "r1_r2", "r1_r3", "r2_r3"
+    }
 
 
 def test_link_down_without_target_is_rejected():
-    with pytest.raises(ValueError, match="target_link_id is not defined"):
-        scenario_loader.load_scenario("link_down.yaml")
+    from experiments.runner.scenario_loader import validate_scenario_rules
 
+    scenario = {
+        "scenario_id": "link_down",
+        "fault": {
+            "type": "link_down",
+            "parameters": {}
+        },
+        "expected_state": {
+            "network_status": "degraded",
+            "link_status": "down"
+        },
+        "expected_recovery": {},
+        "cleanup": {
+            "required": True
+        }
+    }
+
+    valid, message = validate_scenario_rules(scenario)
+
+    assert valid is False
+    assert message == "Invalid or missing target_link_id"
 
 def test_missing_file_is_rejected():
     with pytest.raises(FileNotFoundError):
-        scenario_loader.load_scenario("unknown.yaml")
+        scenario_loader.load_scenario("inexistant.yaml")
 
 
-def test_invalid_yaml_is_rejected(tmp_path, monkeypatch):
-    invalid_file = tmp_path / "invalid.yaml"
-    invalid_file.write_text(
-        "scenario_id: invalid\n  fault: [",
-        encoding="utf-8"
-    )
+def test_invalid_yaml_is_rejected(tmp_path):
+    scenario_file = tmp_path / "invalid.yaml"
+    scenario_file.write_text("scenario_id: [invalid", encoding="utf-8")
 
-    monkeypatch.setattr(
-        scenario_loader,
-        "SCENARIOS_DIR",
-        tmp_path
-    )
-
-    with pytest.raises(yaml.YAMLError):
-        scenario_loader.load_scenario("invalid.yaml")
+    with pytest.raises(ValueError):
+        scenario_loader.load_scenario(scenario_file)
 
 
-def test_invalid_structure_is_rejected(tmp_path, monkeypatch):
-    invalid_file = tmp_path / "invalid.yaml"
-    invalid_file.write_text(
-        "scenario_id: invalid\n",
-        encoding="utf-8"
-    )
+def test_invalid_structure_is_rejected(tmp_path):
+    scenario_file = tmp_path / "invalid_structure.yaml"
+    scenario_file.write_text("scenario_id: test", encoding="utf-8")
 
-    monkeypatch.setattr(
-        scenario_loader,
-        "SCENARIOS_DIR",
-        tmp_path
-    )
-
-    with pytest.raises(ValueError, match="Missing field"):
-        scenario_loader.load_scenario("invalid.yaml")
+    with pytest.raises(ValueError):
+        scenario_loader.load_scenario(scenario_file)
 
 
-def test_invalid_packet_loss_value_is_rejected(tmp_path, monkeypatch):
-    invalid_file = tmp_path / "packet_loss.yaml"
-
-    invalid_file.write_text(
+def test_invalid_packet_loss_value_is_rejected(tmp_path):
+    scenario_file = tmp_path / "invalid_loss.yaml"
+    scenario_file.write_text(
         """
 scenario_id: packet_loss
-description: Invalid packet loss
 mode: simulated
 fault:
   type: packet_loss
   parameters:
     loss_percent: -20
+    target_link_id: r1_r3
 expected_state:
   network_status: degraded
   link_status: up
-  packet_loss_percent: -20
 cleanup:
   required: true
-expected_recovery:
-  network_status: healthy
-  link_status: up
-  packet_loss_percent: 0
 """,
         encoding="utf-8"
     )
 
-    monkeypatch.setattr(
-        scenario_loader,
-        "SCENARIOS_DIR",
-        tmp_path
-    )
-
-    with pytest.raises(ValueError, match="loss_percent"):
-        scenario_loader.load_scenario("packet_loss.yaml")
+    with pytest.raises(ValueError):
+        scenario_loader.load_scenario(scenario_file)

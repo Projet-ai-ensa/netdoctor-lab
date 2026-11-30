@@ -1,17 +1,17 @@
 scenario_id: packet_loss
-description: "Simulate packet loss on a network link"
-
+description: Simulated packet loss experiment
 mode: simulated
 
 fault:
   type: packet_loss
   parameters:
-    loss_percent: 20
+    loss_percent: 10
+    target_link_id: r1_r3
 
 expected_state:
   network_status: degraded
   link_status: up
-  packet_loss_percent: 20
+  packet_loss_percent: 10
 
 cleanup:
   required: true

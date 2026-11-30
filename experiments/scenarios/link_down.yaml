@@ -1,12 +1,11 @@
 scenario_id: link_down
-description: "Simulate a network link failure"
-
+description: Simulated direct link outage
 mode: simulated
 
 fault:
   type: link_down
   parameters:
-    target_link_id: null
+    target_link_id: r1_r3
 
 expected_state:
   network_status: degraded

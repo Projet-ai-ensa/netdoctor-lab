@@ -1,10 +1,12 @@
-
 from pathlib import Path
 
 import yaml
 
 
 SCENARIOS_DIR = Path(__file__).resolve().parents[1] / "scenarios"
+
+SIMULATION_LINKS = {"r1_r2", "r1_r3", "r2_r3"}
+SIMULATION_LOSS_LEVELS = {2, 5, 10, 20}
 
 
 def validate_scenario(scenario):
@@ -20,7 +22,7 @@ def validate_scenario(scenario):
         "fault",
         "expected_state",
         "cleanup",
-        "expected_recovery"
+        "expected_recovery",
     ]
 
     for field in required_fields:
@@ -61,6 +63,9 @@ def validate_scenario_rules(scenario):
         if fault_type != "none":
             return False, "Healthy scenario must have no fault"
 
+        if scenario["fault"].get("parameters", {}) not in ({}, None):
+            return False, "Healthy scenario must not define fault parameters"
+
         if expected_state.get("network_status") != "healthy":
             return False, "Healthy network expected"
 
@@ -85,12 +90,13 @@ def validate_scenario_rules(scenario):
 
         loss = parameters.get("loss_percent")
 
-        if (
-            not isinstance(loss, (int, float))
-            or isinstance(loss, bool)
-            or not 0 < loss <= 100
-        ):
-            return False, "loss_percent must be between 1 and 100"
+        if type(loss) is not int or loss not in SIMULATION_LOSS_LEVELS:
+            return False, "loss_percent must be one of 2, 5, 10, 20"
+
+        target = parameters.get("target_link_id")
+
+        if target not in SIMULATION_LINKS:
+            return False, "Invalid or missing target_link_id"
 
         if expected_state.get("network_status") != "degraded":
             return False, "Network must be degraded"
@@ -114,6 +120,11 @@ def validate_scenario_rules(scenario):
         if not isinstance(parameters, dict):
             return False, "fault.parameters must be a dictionary"
 
+        target = parameters.get("target_link_id")
+
+        if target not in SIMULATION_LINKS:
+            return False, "Invalid or missing target_link_id"
+
         if expected_state.get("network_status") != "degraded":
             return False, "Network must be degraded"
 
@@ -122,9 +133,6 @@ def validate_scenario_rules(scenario):
 
         if scenario["cleanup"]["required"] is not True:
             return False, "Cleanup must be required"
-
-        if parameters.get("target_link_id") is None:
-            return False, "target_link_id is not defined"
 
     else:
         return False, "Unknown scenario_id"
@@ -154,9 +162,7 @@ def load_scenario(filename):
     file_path = SCENARIOS_DIR / filename
 
     if not file_path.is_file():
-        raise FileNotFoundError(
-            f"Scenario file not found: {filename}"
-        )
+        raise FileNotFoundError(f"Scenario file not found: {filename}")
 
     with open(file_path, "r", encoding="utf-8") as file:
         scenario = yaml.safe_load(file)
