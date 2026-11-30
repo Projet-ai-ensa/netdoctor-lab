@@ -21,7 +21,7 @@ def utc_now():
 
 
 def build_manifest(result, metadata):
-    """Build a simulation manifest from a runner result and metadata."""
+    """Build a run manifest from a runner result and metadata."""
 
     if not isinstance(result, dict):
         raise TypeError("result must be a dictionary")
