@@ -1,4 +1,4 @@
-import numpy as np
+﻿import numpy as np
 import pandas as pd
 
 rng = np.random.default_rng(42)          # same random numbers every time
@@ -12,7 +12,7 @@ rows = []
 for session in range(1, 6):
     for number, (state, bad_link) in enumerate(cases, start=1):
         for window in range(7):
-            row = {"schema_version": "0.1",
+            row = {"schema_version": "0.2",
                    "session_id": f"s{session}",
                    "run_id": f"s{session}_run{number}",
                    "window_start_utc": pd.Timestamp("2000-01-01", tz="UTC")
