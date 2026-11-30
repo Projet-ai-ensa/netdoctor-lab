@@ -6,16 +6,15 @@ import matplotlib.pyplot as plt
 from sklearn.metrics import ConfusionMatrixDisplay, classification_report
 from baselines import majority, rules, scores
 from load_data import STATES, load, split
-from models import fit, predict
+from models import KINDS, fit, predict
 
 
 def ml_method(kind):
     return lambda train, test: predict(fit(train, kind), test)
 
 
-METHODS = {"majority": majority, "rules": rules,
-           "logistic_regression": ml_method("logistic_regression"),
-           "random_forest": ml_method("random_forest")}
+METHODS = {"majority": majority, "rules": rules}
+METHODS.update({kind: ml_method(kind) for kind in KINDS})
 
 if __name__ == "__main__":
     chosen = sys.argv[1]              # model picked BEFORE seeing test results
