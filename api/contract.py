@@ -83,15 +83,19 @@ class FeatureWindow(BaseModel):
     @field_validator("features")
     @classmethod
     def _features(cls, v):
+        problems = []
         unknown = sorted(set(v) - set(FEATURE_COLUMNS))
         if unknown:
-            raise ValueError(f"unknown features: {unknown}")
+            problems.append(f"unknown features: {unknown}")
         for name, value in v.items():
-            if value is None:
+            if value is None or name in unknown:
                 continue
             if not math.isfinite(value):
-                raise ValueError(f"{name} must be finite")
+                problems.append(f"{name} must be finite")
+                continue
             low, high = _range_for(name)
             if not low <= value <= high:
-                raise ValueError(f"{name}={value} outside {low}..{high}")
+                problems.append(f"{name}={value} outside {low}..{high}")
+        if problems:
+            raise ValueError("; ".join(problems))
         return v

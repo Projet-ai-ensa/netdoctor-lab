@@ -43,3 +43,42 @@ All router links use OSPF Area 0. The direct R1–R3 link is preferred with equa
 Branch from `main` and merge via reviewed pull requests. Include checks and shared fixture updates when changing a module interface. Pin container images and dependencies. Record the commit SHA, run seed and dataset checksum. Keep secrets and large captures outside Git. Use the [PR template](.github/pull_request_template.md) to record verification.
 
 Group train/test splits by experiment run and keep related sessions together. Fit transforms on training folds only and keep event labels out of live features. Report macro-F1, false alarms, exact-link and joint accuracy, run counts and known limitations. Results apply to the tested topology and scenarios.
+
+## Run it end to end
+
+Each step says what works today. Steps marked **pending** wait on a teammate's deliverable. Use a Linux host or WSL2. The API and dashboard also run on Windows.
+
+| Step | Command or document | Status |
+| --- | --- | --- |
+| **Install** | `python -m pip install -r requirements.txt` (add `-r ml/requirements.txt` for the trained model) | Works |
+| **Deploy the lab** | `sudo containerlab deploy -t lab/topology.clab.yml`, see [lab/README.md](lab/README.md) | Works on a Linux host with Docker and Containerlab |
+| **Verify the lab** | `bash lab/tests/verify_lab.sh baseline`, failover steps in [lab/docs/TESTING.md](lab/docs/TESTING.md) | Evidence for this revision still to be captured |
+| **Run experiments** | [experiments/README.md](experiments/README.md) | Hiba's automation is merged |
+| **Collect telemetry** | A collector must append schema 0.2 windows to the live file, see [api/README.md](api/README.md). Check its output with `python scripts/check_windows.py live.jsonl --live` | **Pending** (Saad). Example format: `data/fixtures/live_window_sample.jsonl` |
+| **Train** | `python ml/make_fake_data.py`, `python ml/save_model.py`, see [ml/README.md](ml/README.md) | Synthetic data only. No real results yet |
+| **Demo** | `python scripts/demo.py`, then open http://127.0.0.1:8000/ | Synthetic mode works. Live mode needs the collector |
+| **Test** | `python -m pytest -q` | Works. CI runs it on every pull request, with and without a trained bundle |
+| **Teardown** | `sudo containerlab destroy -t lab/topology.clab.yml`, then stop the demo with Ctrl+C | Works |
+
+### Demo from a clean clone
+
+```sh
+git clone https://github.com/Projet-ai-ensa/netdoctor-lab.git
+cd netdoctor-lab
+python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m pytest tests -q
+python scripts/demo.py
+```
+
+The dashboard has three labeled modes: **Live measured**, **Recorded real** and **Synthetic demo**. A model badge at the top shows whether the trained bundle or the rule baseline is scoring. To use a trained bundle, pass `--model path/to/netdoctor_model.joblib` and check its SHA-256 on `/v1/health` against the release. To show live or recorded data, pass `--live-path` or `--recordings` (see [api/README.md](api/README.md)). The service listens on `127.0.0.1` only and has no lab controls.
+
+Until a real capture and a real trained model exist, the demo is synthetic and says so on screen. Do not present it as a measured result.
+
+### Tools for the live data and evidence steps
+
+| Tool | Use |
+| --- | --- |
+| `python scripts/check_windows.py FILE_OR_FOLDER [--live]` | Validates feature-window JSONL against the API's input rules. Run it on a collector's output before setting `NETDOCTOR_LIVE_PATH` or `NETDOCTOR_RECORDINGS_DIR`. Exit code 0 means no errors. |
+| `python scripts/evidence_pack.py capture.jsonl --out evidence/NAME` | Replays a capture through the API and saves the exact requests and responses, model provenance, commit, checksums and a summary of what the pack does not prove. |
+| `tests/test_parity.py` | Compares the API with Chahd's standalone predictor for every model kind. Needs scikit-learn, so it runs in the `trained-model` workflow. |

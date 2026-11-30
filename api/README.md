@@ -33,10 +33,11 @@ Both locations are read **once at startup** from the environment. Callers cannot
 NETDOCTOR_LIVE_PATH=/path/to/live_windows.jsonl        # appended by the collector, one request-shaped window per line
 NETDOCTOR_RECORDINGS_DIR=/path/to/recordings           # *.jsonl captures of real runs
 ```
-Live rules: only completed lines are read (a trailing partial line is ignored); every window must pass the request validation; one `run_id`, strictly increasing `window_start_utc` (a new `run_id` resets the check); a window ending more than 5 s in the future is rejected as clock skew. No file or no window yet is `waiting`; 20 s after the newest window ended it is `stale`; any error is `unavailable`. Format example: `data/fixtures/live_window_sample.jsonl` (illustrative values).
+Live rules: only completed lines are read (a trailing partial line is ignored); every window must pass the request validation; one `run_id`, strictly increasing `window_start_utc` (a new `run_id` resets the check); a window ending more than 5 s in the future is rejected as clock skew. No file or no window yet is `waiting`; 20 s after the newest window ended it is `stale`; any error is `unavailable`. Format example: `data/fixtures/live_window_sample.jsonl` (illustrative values). Check a file with `python scripts/check_windows.py FILE_OR_FOLDER [--live]` before using it, and save the evidence of a run with `python scripts/evidence_pack.py`.
 
 - [x] Specify and validate the versioned feature-window request.
 - [x] Load Chahd's exported pipeline and show its provenance.
 - [x] Read-only live and recorded sources.
-- [ ] Golden-window parity with Chahd's standalone predictions (needs her release bundle and golden windows).
+- [x] Parity with Chahd's standalone predictor on a synthetic bundle (`tests/test_parity.py`).
+- [ ] Golden-window parity on her release bundle (needs the release and golden windows).
 - [ ] Agree `min_e2e_probes` (20, provisional) and field ranges with Saad.
