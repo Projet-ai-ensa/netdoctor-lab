@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NetDoctor Lab · Dashboard</title>
+<style>
+:root{--bg:#0f1b29;--card:#162638;--ink:#e8eef4;--mute:#8fa3b5;--ok:#3ecf8e;--warn:#f5b942;--bad:#f0616d;--gap:#7a8794;--acc:#42c6b8}
+*{box-sizing:border-box}body{margin:0;font:15px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:24px;max-width:960px;margin-inline:auto}
+h1{font-size:20px;margin:0 0 4px}.sub{color:var(--mute);margin-bottom:16px}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+select,button{background:var(--card);color:var(--ink);border:1px solid #2b4259;border-radius:6px;padding:8px 12px;font:inherit}button{cursor:pointer;background:var(--acc);color:#04201d;border:0;font-weight:600}
+.card{background:var(--card);border-radius:10px;padding:16px;margin-bottom:16px}
+.state{font-size:28px;font-weight:700}.healthy{color:var(--ok)}.packet_loss{color:var(--warn)}.link_down{color:var(--bad)}.insufficient_data{color:var(--gap)}
+.meta{color:var(--mute);font-size:13px;margin-top:6px}
+svg{width:100%;height:150px}svg text{fill:var(--ink);font-size:12px}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:4px 8px;border-bottom:1px solid #223a52;font-size:13px}th{color:var(--mute);font-weight:500}
+.gap{color:var(--gap);font-style:italic}.hit{color:var(--bad);font-weight:600}
+#log td:first-child{font-family:monospace}
+</style></head><body>
+<h1>NetDoctor Lab</h1>
+<div class="sub">Predicted state and location from the inference API. The demo replays a deterministic healthy, fault, recovery scenario.</div>
+<div class="row">
+ <select id="kind"><option value="link_down">Link outage</option><option value="packet_loss">Packet loss</option></select>
+ <select id="link"><option>r1_r3</option><option>r1_r2</option><option>r2_r3</option></select>
+ <button id="run">Run scenario</button><span id="api" class="meta"></span>
+</div>
+<div class="card"><div id="state" class="state insufficient_data">waiting…</div>
+ <div id="where" class="meta"></div><div id="ts" class="meta"></div></div>
+<div class="card"><svg id="topo" viewBox="0 0 600 150"></svg></div>
+<div class="card"><table id="meas"><thead><tr><th>Measurement</th><th>Value</th></tr></thead><tbody></tbody></table>
+ <div id="gaps" class="meta"></div></div>
+<div class="card"><table id="log"><thead><tr><th>Window (UTC)</th><th>Prediction</th><th>Link</th><th>Truth (demo only)</th></tr></thead><tbody></tbody></table></div>
+<script>
+const LINKS={r1_r2:[300,20,200,110],r2_r3:[300,20,400,110],r1_r3:[200,110,400,110]};
+const NODES={R1:[200,110],R2:[300,20],R3:[400,110],Client:[80,110],Server:[520,110]};
+function topo(link,state){
+ let s='<line x1="80" y1="110" x2="200" y2="110" stroke="#3b556e" stroke-width="2"/><line x1="400" y1="110" x2="520" y2="110" stroke="#3b556e" stroke-width="2"/>';
+ for(const[k,[x1,y1,x2,y2]]of Object.entries(LINKS)){
+  const hit=k===link&&state!=='healthy';const c=hit?(state==='link_down'?'#f0616d':'#f5b942'):'#42c6b8';
+  s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${hit?5:2}" ${hit&&state==='link_down'?'stroke-dasharray="6 5"':''}/>`;
+  s+=`<text x="${(x1+x2)/2}" y="${(y1+y2)/2-6}" text-anchor="middle">${k.replace('_','–').toUpperCase()}</text>`;}
+ for(const[n,[x,y]]of Object.entries(NODES))s+=`<rect x="${x-28}" y="${y-14}" width="56" height="28" rx="5" fill="#10263b" stroke="#42c6b8"/><text x="${x}" y="${y+4}" text-anchor="middle">${n}</text>`;
+ document.getElementById('topo').innerHTML=s;}
+const LABEL={healthy:'Healthy',packet_loss:'Packet loss',link_down:'Link outage',insufficient_data:'Insufficient data'};
+const fmt=v=>v===null||v===undefined?'<span class="gap">gap (no data)</span>':v;
+function show(w,p){
+ const st=p.state||'insufficient_data';
+ const el=document.getElementById('state');el.className='state '+st;el.textContent=LABEL[st];
+ document.getElementById('where').textContent=p.status==='insufficient_data'?'Reasons: '+p.reasons.join(', '):(p.link_id?'Likely link: '+p.link_id.replace('_','–').toUpperCase():'No link identified')+' · confidence '+p.confidence;
+ document.getElementById('ts').textContent='Window '+p.window_start_utc+' · model '+p.model_version+' · schema '+p.schema_version;
+ topo(p.link_id,st);
+ document.querySelector('#meas tbody').innerHTML=Object.entries(w.features).map(([k,v])=>`<tr><td>${k}</td><td class="${p.link_id&&k.startsWith(p.link_id)&&st!=='healthy'?'hit':''}">${fmt(v)}</td></tr>`).join('');
+ document.getElementById('gaps').textContent=p.data_gaps.length?'Data gaps: '+p.data_gaps.join(', '):'No data gaps in this window.';
+ const t=w.truth;document.querySelector('#log tbody').insertAdjacentHTML('afterbegin',
+  `<tr><td>${p.window_start_utc.slice(11,19)}</td><td>${LABEL[st]}</td><td>${p.link_id||'—'}</td><td>${t.phase}: ${t.state}${t.link_id?' @ '+t.link_id:''}</td></tr>`);}
+let timer;
+async function run(){
+ clearInterval(timer);document.querySelector('#log tbody').innerHTML='';
+ const kind=document.getElementById('kind').value,link=document.getElementById('link').value;
+ const sc=await (await fetch(`/v1/demo/scenario?kind=${kind}&link=${link}`)).json();
+ let i=0;
+ const step=async()=>{
+  if(i>=sc.windows.length){clearInterval(timer);return;}
+  const w=sc.windows[i++];
+  // Only features go to the API; truth stays on the client for the demo log.
+  const r=await fetch('/v1/predict',{method:'POST',headers:{'content-type':'application/json'},
+   body:JSON.stringify({schema_version:w.schema_version,window_start_utc:w.window_start_utc,run_id:w.run_id,features:w.features})});
+  show(w,await r.json());};
+ await step();timer=setInterval(step,1000);}
+document.getElementById('run').onclick=run;
+fetch('/v1/health').then(r=>r.json()).then(h=>document.getElementById('api').textContent='API '+h.api_version+' · model '+h.model_version).catch(()=>document.getElementById('api').textContent='API unreachable');
+topo(null,'healthy');
+</script></body></html>
