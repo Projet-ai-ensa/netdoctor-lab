@@ -1,6 +1,8 @@
 # First live run: lab, fault, collector, API and dashboard together
 
-One session on the Linux VM that hosts the Containerlab lab. It proves the chain end to end and produces the evidence the V2 guide asks for. **Nothing in this chain has run against the real lab yet**, so treat every step as a check, not a formality, and write down what differs from this page.
+One session on the Linux VM that hosts the Containerlab lab. It proves the chain end to end and produces the evidence the V2 guide asks for.
+
+**What is already validated, and what is not.** Imrane ran the lab itself on the VM (`lab/evidence/`, repository commit `2120ac5`, Containerlab 0.83.0): the baseline and the post-recovery baseline passed, and iperf3 measured about 5.2 Gbit/s. **The recorded failover check failed**: the R1-R3 adjacency was still `Full` with 36 s of dead time left, which means the check ran before OSPF noticed the outage, and no passing re-run is recorded. The collector, the experiment runner and the API have **not** run against the real lab yet. Treat every step as a check, not a formality, and write down what differs from this page.
 
 | Who | Does |
 | --- | --- |
@@ -28,6 +30,8 @@ sudo bash lab/tests/verify_lab.sh baseline
 ```
 
 **Pass:** the baseline verifier exits 0 (OSPF neighbors Full, client and server reach each other). Do not continue until it does.
+
+Also settle the failover first. The recorded failover run in `lab/evidence/failover.txt` failed because it was too early. Repeat the failover procedure in [lab/docs/TESTING.md](../lab/docs/TESTING.md) and wait **longer than the OSPF dead interval (about 40 s)** before pressing Enter. Commit the passing output next to the failed one. Without it, the claim "traffic switches via R2" has no evidence.
 
 ## 2. API and dashboard (Yahya), terminal A
 
@@ -58,6 +62,7 @@ Prefix with `sudo` only if your account cannot use Docker. Note the printed `run
 - [ ] The dashboard shows **Healthy**, the banner says *Receiving*, and nothing flickers to STALE.
 - [ ] `.venv/bin/python scripts/check_windows.py /var/tmp/netdoctor/live_windows.jsonl --live` prints `[ok]`. `e2e_probes` should be near 30. No window abstains.
 - [ ] Windows are 10 s apart, and no line has a label field.
+- [ ] Real values look nothing like the fixtures. In Imrane's evidence the ping RTT is about 0.1 ms and throughput is in the thousands of Mbps (5.2 Gbit/s), not 1 ms and 5 Mbps. The API accepts up to 100000 Mbps. A value outside the ranges is rejected by name: report it, do not edit it.
 
 **If it fails:** see the table at the end. A neighbor state of `null` in every window usually means the `vtysh` JSON shape differs from what the collector expects. Saad's README flags this as unverified.
 
@@ -75,6 +80,8 @@ sudo .venv/bin/python -m experiments.runner.local_lab --confirm-local-lab \
 While the fault is active, Imrane runs `sudo bash lab/tests/verify_lab.sh failover` in a third terminal. That is the **independent proof** that traffic switches via R2.
 
 **Expect on the dashboard:** a transition window first (a 30 s window needs time to fill), then **Link outage** with likely link **R1-R3** and the caption about the detour via R2. The reading lags the real fault by up to about 40 s (30 s window plus the collector's 8 s delay). That is normal.
+
+**OSPF can lag too.** The router configs set no OSPF timers, so the defaults apply (hello 10 s, dead 40 s). In the recorded failover run, the adjacency was still `Full` with 36 s left on its 40 s dead timer after the link had been taken down. If that happens here, the windows show 100% loss on R1-R3 while `neighbor_up` is still 1, and the dashboard may say **Packet loss** (likely link R1-R3, "OSPF up") for the first part of the outage before it says **Link outage**. That is the real behavior the project is about, so record it. Do not tune it away.
 
 ## 5. Recovery
 
@@ -139,6 +146,8 @@ Ctrl+C the API and the collector, then `sudo containerlab destroy -t lab/topolog
 | *Model abstained* | Fewer than 20 end-to-end probes, or a required measurement is `null` | The reasons are on screen. Null neighbor state points at the `vtysh` JSON shape. |
 | `rule_baseline` badge | No bundle was found | `/v1/health` shows the reason. Pass `--model`. |
 | Healthy during a real fault | The window has not filled yet, or the model misses it | Wait one window. Keep the case: it is a finding, not something to hide. |
+| *Packet loss* at the start of a link outage | OSPF has not declared the neighbor dead yet (dead interval about 40 s) | Compare `neighbor_up` in the windows with `show ip ospf neighbor` on R1. Expected, see step 4. |
+| A feature is rejected as out of range | A real value exceeds the API's bounds | The error names the field and value. Raise it with Saad and me. Never clip it in the collector. |
 | Windows look right but labels are missing | By design | Labels come only from Hiba's accepted manifests, joined offline by `scripts/export_dataset.py`. |
 
 ## What this run does and does not prove
