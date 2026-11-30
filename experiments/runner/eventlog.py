@@ -1,38 +1,17 @@
-"""
-Event logging for NetDoctor Lab experiments.
-
-Records experiment events with UTC timestamps.
-Failed events are preserved in the event log.
-"""
-
+import json
 from datetime import datetime, timezone
+from pathlib import Path
+
+
+def utc_timestamp():
+    return (
+        datetime.now(timezone.utc)
+        .isoformat(timespec="milliseconds")
+        .replace("+00:00", "Z")
+    )
 
 
 def log_event(event_log, event_type, run_id, details=None):
-    """
-    Record an experiment event with a UTC timestamp.
-
-    Parameters
-    ----------
-    event_log : list
-        Event log where events are stored.
-
-    event_type : str
-        Type of the event.
-
-    run_id : str
-        Unique experiment run identifier.
-
-    details : dict, optional
-        Additional event information.
-
-    Returns
-    -------
-    dict
-        Recorded event.
-    """
-
-    # 1. Validate inputs
     if not isinstance(event_log, list):
         raise TypeError("event_log must be a list")
 
@@ -48,22 +27,28 @@ def log_event(event_log, event_type, run_id, details=None):
     if not isinstance(details, dict):
         raise TypeError("details must be a dictionary")
 
-    # 2. Generate UTC timestamp
-    timestamp = (
-        datetime.now(timezone.utc)
-        .isoformat(timespec="milliseconds")
-        .replace("+00:00", "Z")
-    )
-
-    # 3. Build event
     event = {
         "event_type": event_type,
         "run_id": run_id,
-        "timestamp_utc": timestamp,
-        "details": details.copy()
+        "timestamp_utc": utc_timestamp(),
+        "details": details.copy(),
     }
 
-    # 4. Append event to log
     event_log.append(event)
-
     return event
+
+
+def append_event_jsonl(event, output_path):
+    """Append one complete event as one JSONL line."""
+
+    if not isinstance(event, dict):
+        raise TypeError("event must be a dictionary")
+
+    path = Path(output_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    with path.open("a", encoding="utf-8") as file:
+        file.write(
+            json.dumps(event, ensure_ascii=False, separators=(",", ":"))
+            + "\n"
+        )
