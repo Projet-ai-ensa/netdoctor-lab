@@ -16,7 +16,6 @@ from experiments.runner.scenario_loader import SIMULATION_LOSS_LEVELS
 
 ROOT = Path(__file__).resolve().parents[2]
 SOCKET = "unix:///var/run/docker.sock"
-# The selected endpoint controls the veth pair for link-down and egress for loss.
 ENDPOINTS = {"r1_r2": ("r1", "eth1"), "r1_r3": ("r1", "eth2"), "r2_r3": ("r2", "eth2")}
 PHASES = (
     "preconditions_rejected", "injection_attempted", "fault_verified",
@@ -128,20 +127,36 @@ def run_lab(args):
                 if restored:
                     result["restored_at"] = timestamps["restored"].isoformat()
                     checkpoint()
-                    # OSPF can take time to re-establish adjacency after link-up.
-                    for attempt in range(4):
+                    recovery_started = time.monotonic()
+                    recovery_deadline = recovery_started + args.recovery_timeout
+                    attempt = 0
+                    while True:
+                        attempt += 1
                         recovered = baseline()
-                        record("recovery_verified", success=recovered.returncode == 0,
-                               stdout=recovered.stdout, stderr=recovered.stderr)
+                        elapsed = time.monotonic() - recovery_started
+                        record(
+                            "recovery_check",
+                            attempt=attempt,
+                            elapsed_seconds=round(elapsed, 2),
+                            success=recovered.returncode == 0,
+                            stdout=recovered.stdout,
+                            stderr=recovered.stderr,
+                        )
+                        checkpoint()
                         if recovered.returncode == 0:
                             result["recovery_verified"] = True
                             result["status"] = (
-                                "accepted" if result["injection_ok"] and response.returncode == 0
+                                "accepted"
+                                if result["injection_ok"] and response.returncode == 0
                                 else "rejected_injection_failed"
                             )
                             break
-                        if attempt < 3:
-                            time.sleep(5)
+                        remaining = recovery_deadline - time.monotonic()
+                        if remaining <= 0:
+                            result["recovery_verified"] = False
+                            result["status"] = "rejected_no_recovery"
+                            break
+                        time.sleep(min(5, remaining))
         except subprocess.TimeoutExpired as error:
             record("transaction_unconfirmed", reason=f"Command exceeded {error.timeout} seconds")
         except (OSError, ValueError, subprocess.SubprocessError) as error:
@@ -162,7 +177,13 @@ def main():
     parser.add_argument("--confirm-local-lab", required=True, action="store_true")
     parser.add_argument("--fault", required=True, choices=("link_down", "packet_loss"))
     parser.add_argument("--link", required=True, choices=ENDPOINTS)
-    parser.add_argument("--seconds", type=int, default=10, choices=range(1, 61), metavar="1..60")
+    parser.add_argument("--seconds", type=int, default=90)
+    parser.add_argument(
+        "--recovery-timeout",
+        type=int,
+        default=90,
+        help="Maximum time in seconds to wait for network recovery (default: 90)",
+    )
     parser.add_argument("--loss", type=int, choices=sorted(SIMULATION_LOSS_LEVELS))
     parser.add_argument("--session-id", required=True)
     parser.add_argument("--topology-revision", required=True)
@@ -170,6 +191,10 @@ def main():
     parser.add_argument("--workload")
     parser.add_argument("--output", type=Path, default=Path("runs"))
     args = parser.parse_args()
+    if args.seconds < 90:
+        parser.error("--seconds must be at least 90")
+    if args.recovery_timeout <= 0:
+        parser.error("--recovery-timeout must be greater than zero")
     if (args.fault == "packet_loss") != (args.loss is not None):
         parser.error("--loss is required for packet_loss and is available only for that fault")
     if sys.platform != "linux" or os.geteuid() != 0:
