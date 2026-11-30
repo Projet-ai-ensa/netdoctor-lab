@@ -14,7 +14,7 @@ T0 = datetime(2026, 11, 28, 12, 0, 0, tzinfo=timezone.utc)
 
 
 def _healthy():
-    f = {"e2e_probes": 30.0, "e2e_loss_pct": 0.0, "e2e_rtt_ms": 1.2, "throughput_mbps": 94.0}
+    f = {"e2e_loss_pct": 0.0, "e2e_rtt_ms": 1.2, "throughput_mbps": 94.0}
     for l in LINKS:
         f.update({f"{l}_loss_pct": 0.0, f"{l}_rtt_ms": 0.5, f"{l}_neighbor_up": 1.0})
     return f
@@ -47,6 +47,7 @@ def scenario(kind: str, link: str) -> dict:
             "schema_version": SCHEMA_VERSION,
             "window_start_utc": start,
             "run_id": f"demo_{kind}_{link}",
+            "e2e_probes": 30.0,
             "features": _fault(kind, link) if phase == "fault" else _healthy(),
             "truth": {"phase": phase, "state": kind if phase == "fault" else "healthy",
                       "link_id": link if phase == "fault" else None},

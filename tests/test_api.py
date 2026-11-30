@@ -14,7 +14,7 @@ REQ = json.loads((FIX / "api_request.json").read_text())
 
 def test_health():
     r = client.get("/v1/health").json()
-    assert r["status"] == "ok" and r["schema_version"] == "0.1"
+    assert r["status"] == "ok" and r["schema_version"] == "0.2"
 
 
 def test_shared_fixture_roundtrip():
@@ -34,7 +34,7 @@ def test_windows_sample_rows_predict_expected_state():
     with (FIX / "windows_sample.csv").open(newline="") as f:
         for row in csv.DictReader(f):
             feats = {c: (float(row[c]) if row[c] != "" else None) for c in FEATURE_COLUMNS}
-            body = {"schema_version": row["schema_version"], "window_start_utc": row["window_start_utc"], "features": feats}
+            body = {"schema_version": row["schema_version"], "window_start_utc": row["window_start_utc"], "e2e_probes": float(row["e2e_probes"]), "features": feats}
             got = client.post("/v1/predict", json=body).json()
             assert got["status"] == "ok"
             assert got["state"] == row["state"], row["run_id"]
@@ -58,8 +58,8 @@ def test_missing_required_data_is_insufficient_not_a_guess():
 
 
 def test_too_few_probes_is_insufficient():
-    feats = {**REQ["features"], "e2e_probes": 3}
-    assert client.post("/v1/predict", json={**REQ, "features": feats}).json()["status"] == "insufficient_data"
+    feats = REQ["features"]
+    assert client.post("/v1/predict", json={**REQ, "e2e_probes": 3}).json()["status"] == "insufficient_data"
 
 
 def test_bad_demo_args():

@@ -1,9 +1,10 @@
 {
-  "schema_version": "0.1",
+  "schema_version": "0.2",
   "window_start_utc": "2026-11-28T11:00:00Z",
   "run_id": "run_d001",
+  "e2e_probes": 30,
   "features": {
-    "e2e_probes": 30, "e2e_loss_pct": 63.3, "e2e_rtt_ms": 1.5, "throughput_mbps": null,
+    "e2e_loss_pct": 63.3, "e2e_rtt_ms": 1.5, "throughput_mbps": null,
     "r1_r2_loss_pct": 0.0, "r1_r2_rtt_ms": 0.4, "r1_r2_neighbor_up": 1,
     "r1_r3_loss_pct": 100.0, "r1_r3_rtt_ms": null, "r1_r3_neighbor_up": 0,
     "r2_r3_loss_pct": 0.0, "r2_r3_rtt_ms": 0.4, "r2_r3_neighbor_up": 1

@@ -28,6 +28,7 @@ class FeatureWindow(BaseModel):
     schema_version: str
     window_start_utc: str
     run_id: str | None = None
+    e2e_probes: float | None = None  # data-quality indicator (schema 0.2); not a predictor
     features: dict[str, float | None]
 
     @field_validator("schema_version")
@@ -68,7 +69,7 @@ def health():
 @app.post("/v1/predict", response_model=Prediction)
 def predict(w: FeatureWindow):
     gaps = data_gaps(w.features)
-    reasons = insufficient_reasons(w.features)
+    reasons = insufficient_reasons(w.features, w.e2e_probes)
     base = dict(api_version=API_VERSION, schema_version=SCHEMA_VERSION, model_version=model.version,
                 window_start_utc=w.window_start_utc, data_gaps=gaps, reasons=reasons)
     if reasons:
