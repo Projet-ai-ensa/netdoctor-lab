@@ -131,7 +131,7 @@ def collect(args) -> int:
     signal.signal(signal.SIGTERM, request_stop)
     start = datetime.now(timezone.utc)
     epoch = int(start.timestamp())
-    first_start = datetime.fromtimestamp(epoch - epoch % 10, timezone.utc)
+    first_start = datetime.fromtimestamp(((epoch + 9) // 10) * 10, timezone.utc)
     pending: list[Future] = []
     executor = ThreadPoolExecutor(max_workers=12)
     emitted: set[str] = set()
