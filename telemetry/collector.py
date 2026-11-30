@@ -11,7 +11,7 @@ import os
 import signal
 import time
 from concurrent.futures import Future, ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import uuid4
 
@@ -166,7 +166,7 @@ def collect(args) -> int:
                     remaining.append(future)
             pending = remaining
             now = datetime.now(timezone.utc)
-            for window_start in completed_window_starts(now, first_start):
+            for window_start in completed_window_starts(now - timedelta(seconds=8), first_start):
                 key = utc_z(window_start)
                 if key in emitted:
                     continue
