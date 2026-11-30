@@ -1,6 +1,6 @@
-schema_version,run_id,session_id,window_start_utc,phase,e2e_probes,e2e_loss_pct,e2e_rtt_ms,throughput_mbps,r1_r2_loss_pct,r1_r2_rtt_ms,r1_r2_neighbor_up,r1_r3_loss_pct,r1_r3_rtt_ms,r1_r3_neighbor_up,r2_r3_loss_pct,r2_r3_rtt_ms,r2_r3_neighbor_up,state,link_id
-0.1,run_h001,sess_h001,2026-11-28T10:00:00Z,steady,30,0.0,1.2,94.1,0.0,0.4,1,0.0,0.5,1,0.0,0.4,1,healthy,none
-0.1,run_l001,sess_l001,2026-11-28T10:30:00Z,steady,30,10.0,1.4,61.3,0.0,0.4,1,10.0,0.6,1,0.0,0.4,1,packet_loss,r1_r3
-0.1,run_l002,sess_l002,2026-11-28T10:45:00Z,steady,30,0.0,1.2,93.9,0.0,0.4,1,0.0,0.5,1,10.0,0.5,1,packet_loss,r2_r3
-0.1,run_d001,sess_d001,2026-11-28T11:00:00Z,transition,30,63.3,1.5,,0.0,0.4,1,100.0,,0,0.0,0.4,1,link_down,r1_r3
-0.1,run_d001,sess_d001,2026-11-28T11:00:30Z,steady,30,0.0,1.9,93.8,0.0,0.4,1,100.0,,0,0.0,0.4,1,link_down,r1_r3
+schema_version,run_id,session_id,window_start_utc,phase,e2e_loss_pct,e2e_rtt_ms,throughput_mbps,r1_r2_loss_pct,r1_r2_rtt_ms,r1_r2_neighbor_up,r1_r3_loss_pct,r1_r3_rtt_ms,r1_r3_neighbor_up,r2_r3_loss_pct,r2_r3_rtt_ms,r2_r3_neighbor_up,e2e_probes,state,link_id
+0.2,run_h001,sess_h001,2026-11-28T10:00:00Z,steady,0.0,1.2,94.1,0.0,0.4,1,0.0,0.5,1,0.0,0.4,1,30,healthy,none
+0.2,run_l001,sess_l001,2026-11-28T10:30:00Z,steady,10.0,1.4,61.3,0.0,0.4,1,10.0,0.6,1,0.0,0.4,1,30,packet_loss,r1_r3
+0.2,run_l002,sess_l002,2026-11-28T10:45:00Z,steady,0.0,1.2,93.9,0.0,0.4,1,0.0,0.5,1,10.0,0.5,1,30,packet_loss,r2_r3
+0.2,run_d001,sess_d001,2026-11-28T11:00:00Z,transition,63.3,1.5,,0.0,0.4,1,100.0,,0,0.0,0.4,1,30,link_down,r1_r3
+0.2,run_d001,sess_d001,2026-11-28T11:00:30Z,steady,0.0,1.9,93.8,0.0,0.4,1,100.0,,0,0.0,0.4,1,30,link_down,r1_r3
