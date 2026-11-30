@@ -1,0 +1,22 @@
+scenario_id: packet_loss
+description: "Simulate packet loss on a network link"
+
+mode: simulated
+
+fault:
+  type: packet_loss
+  parameters:
+    loss_percent: 20
+
+expected_state:
+  network_status: degraded
+  link_status: up
+  packet_loss_percent: 20
+
+cleanup:
+  required: true
+
+expected_recovery:
+  network_status: healthy
+  link_status: up
+  packet_loss_percent: 0

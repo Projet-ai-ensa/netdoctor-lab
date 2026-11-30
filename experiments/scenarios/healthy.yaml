@@ -1,0 +1,19 @@
+scenario_id: healthy
+description: "Baseline: network operating normally"
+
+mode: simulated
+
+fault:
+  type: none
+
+expected_state:
+  network_status: healthy
+  link_status: up
+  packet_loss_percent: 0
+
+cleanup:
+  required: false
+
+expected_recovery:
+  network_status: healthy
+  link_status: up

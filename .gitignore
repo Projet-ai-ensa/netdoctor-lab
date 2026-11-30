@@ -10,6 +10,8 @@ clab-*/
 /data/raw/
 /data/processed/
 /artifacts/
+**/.ipynb_checkpoints/
+/experiments/notebooks/
 
 ml/fake_windows.csv
 ml/netdoctor_model.joblib
