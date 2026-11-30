@@ -60,7 +60,7 @@ def test_router_rejects_nonprivate_namespace(monkeypatch, network_mode):
     (("injection_attempted", "restore_started", "restored"), 1, (0, 0), "rejected_injection_failed"),
     (("injection_attempted", "fault_verified", "restore_started"), 3, (0,), "rejected_no_recovery"),
     (("injection_attempted", "fault_verified", "hold_completed", "restore_started", "restored"),
-     0, (0, 1, 1, 1, 1), "rejected_no_recovery"),
+     0, (0, 1, 1, 1, 1, 1), "rejected_no_recovery"),
     (("preconditions_rejected",), 1, (0,), "rejected_preconditions"),
     ((), 125, (0,), "rejected_no_recovery"),
     ((), None, (0,), "rejected_no_recovery"),
@@ -69,14 +69,25 @@ def test_router_rejects_nonprivate_namespace(monkeypatch, network_mode):
 def test_lab_manifest(monkeypatch, tmp_path, phases, rc, baseline_codes, expected):
     args = SimpleNamespace(
         output=tmp_path, session_id="session", topology_revision="revision",
-        fault="packet_loss", link="r1_r3", loss=5, seconds=10, seed=None, workload=None,
+        fault="packet_loss", link="r1_r3", loss=5, seconds=10,
+        recovery_timeout=20, seed=None, workload=None,
     )
     monkeypatch.setattr(local_lab, "router_id", lambda node: "router-id")
     baselines = iter(baseline_codes)
     monkeypatch.setattr(local_lab, "baseline", lambda: CompletedProcess(
         ["verify"], next(baselines), "", "",
     ))
-    monkeypatch.setattr(local_lab.time, "sleep", lambda seconds: None)
+    clock = [0.0]
+    monkeypatch.setattr(
+        local_lab.time,
+        "monotonic",
+        lambda: clock[0],
+    )
+    monkeypatch.setattr(
+        local_lab.time,
+        "sleep",
+        lambda seconds: clock.__setitem__(0, clock[0] + seconds),
+    )
 
     def docker_exec(command, timeout):
         assert command[:5] == ["docker", "exec", "--user", "0", "router-id"]
