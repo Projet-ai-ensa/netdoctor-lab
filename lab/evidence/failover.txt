@@ -1,0 +1,9 @@
+Checking NetDoctor failover
+PASS: r1 peer 2.2.2.2 on eth1 (full)
+PASS: r2 peer 1.1.1.1 on eth1 (full)
+PASS: r2 peer 3.3.3.3 on eth2 (full)
+PASS: r3 peer 2.2.2.2 on eth1 (full)
+FAIL: r1: expected 3.3.3.3 on eth2 to be not-full. Observed: 
+Neighbor ID     Pri State           Up Time         Dead Time Address         Interface                        RXmtL RqstL DBsmL
+2.2.2.2           1 Full/DR         33m57s            33.226s 10.0.12.2       eth1:10.0.12.1                       0     0     0
+3.3.3.3           1 Full/DR         31m59s            36.080s 10.0.13.2       eth2:10.0.13.1                       0     0     0

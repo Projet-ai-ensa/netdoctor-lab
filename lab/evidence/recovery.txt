@@ -1,0 +1,32 @@
+Checking NetDoctor baseline
+PASS: r1 peer 2.2.2.2 on eth1 (full)
+PASS: r2 peer 1.1.1.1 on eth1 (full)
+PASS: r2 peer 3.3.3.3 on eth2 (full)
+PASS: r3 peer 2.2.2.2 on eth1 (full)
+PASS: r1 peer 3.3.3.3 on eth2 (full)
+PASS: r3 peer 1.1.1.1 on eth2 (full)
+PASS: r1 routes to 10.10.3.10 via 10.0.13.2
+PASS: r3 routes to 10.10.1.10 via 10.0.13.1
+PASS: client routes to 10.10.3.10 via 10.10.1.1
+PASS: server routes to 10.10.1.10 via 10.10.3.1
+PING 10.10.3.10 (10.10.3.10) 56(84) bytes of data.
+64 bytes from 10.10.3.10: icmp_seq=1 ttl=62 time=0.073 ms
+64 bytes from 10.10.3.10: icmp_seq=2 ttl=62 time=0.081 ms
+64 bytes from 10.10.3.10: icmp_seq=3 ttl=62 time=0.072 ms
+64 bytes from 10.10.3.10: icmp_seq=4 ttl=62 time=0.091 ms
+64 bytes from 10.10.3.10: icmp_seq=5 ttl=62 time=0.072 ms
+
+--- 10.10.3.10 ping statistics ---
+5 packets transmitted, 5 received, 0% packet loss, time 4134ms
+rtt min/avg/max/mdev = 0.072/0.077/0.091/0.007 ms
+PING 10.10.1.10 (10.10.1.10) 56(84) bytes of data.
+64 bytes from 10.10.1.10: icmp_seq=1 ttl=62 time=0.097 ms
+64 bytes from 10.10.1.10: icmp_seq=2 ttl=62 time=0.076 ms
+64 bytes from 10.10.1.10: icmp_seq=3 ttl=62 time=0.080 ms
+64 bytes from 10.10.1.10: icmp_seq=4 ttl=62 time=0.080 ms
+64 bytes from 10.10.1.10: icmp_seq=5 ttl=62 time=0.103 ms
+
+--- 10.10.1.10 ping statistics ---
+5 packets transmitted, 5 received, 0% packet loss, time 4130ms
+rtt min/avg/max/mdev = 0.076/0.087/0.103/0.010 ms
+PASS: NetDoctor baseline
