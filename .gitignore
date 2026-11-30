@@ -10,3 +10,8 @@ clab-*/
 /data/raw/
 /data/processed/
 /artifacts/
+
+ml/fake_windows.csv
+ml/netdoctor_model.joblib
+
+ml/results/
