@@ -17,3 +17,5 @@ ml/fake_windows.csv
 ml/netdoctor_model.joblib
 
 ml/results/
+
+ml/real_model/
