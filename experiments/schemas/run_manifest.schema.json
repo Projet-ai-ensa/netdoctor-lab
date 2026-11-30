@@ -1,0 +1,135 @@
+
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://netdoctor-lab/schemas/run_manifest.schema.json",
+  "title": "NetDoctor Lab Run Manifest",
+  "description": "Manifest describing a simulated network experiment run.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id",
+    "scenario_id",
+    "mode",
+    "seed",
+    "workload",
+    "started_at",
+    "target",
+    "severity",
+    "status",
+    "cleanup",
+    "event_log"
+  ],
+  "properties": {
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scenario_id": {
+      "type": "string",
+      "enum": [
+        "healthy",
+        "packet_loss",
+        "link_down"
+      ]
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "simulated",
+        "dry-run",
+        "mock"
+      ]
+    },
+    "seed": {
+      "type": ["integer", "null"]
+    },
+    "workload": {
+      "type": ["string", "object", "null"]
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "restored_at": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "target": {
+      "type": ["string", "null"]
+    },
+    "severity": {
+      "type": ["string", "null"],
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical",
+        null
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "accepted",
+        "rejected_preconditions",
+        "rejected_injection_failed",
+        "rejected_no_recovery"
+      ]
+    },
+    "cleanup": {
+      "type": "object",
+      "required": ["success"],
+      "additionalProperties": false,
+      "properties": {
+        "success": {
+          "type": "boolean"
+        },
+        "network_healthy": {
+          "type": "boolean"
+        },
+        "restored": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "remaining_faults": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "event_log": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "event_type",
+          "run_id",
+          "timestamp_utc",
+          "details"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "run_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "timestamp_utc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "details": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}
