@@ -1,11 +1,9 @@
 """Model adapter for the inference API.
 
-Chahd's fitted pipeline is not published yet. Until it is, `RuleModel` provides a
+`load_model` uses Chahd's trained bundle through `ml/adapter.py` when one exists
+(`ml/netdoctor_model.joblib` or NETDOCTOR_MODEL_PATH). Otherwise `RuleModel` provides a
 transparent telemetry-rule baseline behind the same `predict` interface, so the API,
-dashboard and tests can be developed against the shared fixtures.
-
-When Chahd ships the real model, implement `Model` for it (or load it in `load_model`)
-and keep the response contract unchanged.
+dashboard and tests keep working against the shared fixtures.
 """
 from __future__ import annotations
 
@@ -14,10 +12,11 @@ from typing import Protocol
 
 from data.schema import FEATURE_COLUMNS, LINKS
 
-MIN_E2E_PROBES = 10
+MIN_E2E_PROBES = 20  # provisional, same as ml/predict.py; to be agreed with Saad
+DEFAULT_MODEL_PATH = "ml/netdoctor_model.joblib"  # written by ml/save_model.py (not in Git)
 # Features that must be present for a trustworthy diagnosis. Throughput and RTT may be
 # legitimately empty during an outage, so they are not required.
-REQUIRED_FEATURES = ["e2e_probes", "e2e_loss_pct"] + [
+REQUIRED_FEATURES = ["e2e_loss_pct"] + [
     f"{link}_{m}" for link in LINKS for m in ("loss_pct", "neighbor_up")
 ]
 LOSS_THRESHOLD_PCT = 2.0
@@ -54,18 +53,29 @@ def data_gaps(features: dict) -> list[str]:
     return [c for c in FEATURE_COLUMNS if features.get(c) is None]
 
 
-def insufficient_reasons(features: dict) -> list[str]:
+def insufficient_reasons(features: dict, e2e_probes: float | None) -> list[str]:
+    """`e2e_probes` is a data-quality indicator (schema 0.2): it gates the answer but is never a predictor."""
     reasons = [f"missing:{c}" for c in REQUIRED_FEATURES if features.get(c) is None]
-    probes = features.get("e2e_probes")
-    if probes is not None and probes < MIN_E2E_PROBES:
-        reasons.append(f"too_few_probes:{int(probes)}<{MIN_E2E_PROBES}")
+    if e2e_probes is None:
+        reasons.append("missing:e2e_probes")
+    elif e2e_probes < MIN_E2E_PROBES:
+        reasons.append(f"too_few_probes:{int(e2e_probes)}<{MIN_E2E_PROBES}")
     return reasons
 
 
 def load_model() -> Model:
-    path = os.environ.get("NETDOCTOR_MODEL_PATH")
-    if path:
-        raise NotImplementedError(
-            "Hook up Chahd's exported pipeline here once its format and schema version are agreed."
-        )
+    """Chahd's trained bundle if available, else the rule baseline.
+
+    NETDOCTOR_MODEL_PATH overrides the default path. If the variable is set and the file
+    cannot be loaded, fail loudly; with the default path, fall back to the baseline.
+    """
+    explicit = os.environ.get("NETDOCTOR_MODEL_PATH")
+    path = explicit or DEFAULT_MODEL_PATH
+    if explicit or os.path.exists(path):
+        try:
+            from ml.adapter import TrainedModel  # needs joblib, pandas, scikit-learn
+            return TrainedModel(path)
+        except Exception:
+            if explicit:
+                raise
     return RuleModel()

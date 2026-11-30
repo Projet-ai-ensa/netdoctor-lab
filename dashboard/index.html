@@ -62,7 +62,7 @@ async function run(){
   const w=sc.windows[i++];
   // Only features go to the API; truth stays on the client for the demo log.
   const r=await fetch('/v1/predict',{method:'POST',headers:{'content-type':'application/json'},
-   body:JSON.stringify({schema_version:w.schema_version,window_start_utc:w.window_start_utc,run_id:w.run_id,features:w.features})});
+   body:JSON.stringify({schema_version:w.schema_version,window_start_utc:w.window_start_utc,run_id:w.run_id,e2e_probes:w.e2e_probes,features:w.features})});
   show(w,await r.json());};
  await step();timer=setInterval(step,1000);}
 document.getElementById('run').onclick=run;

@@ -15,7 +15,7 @@ def run(kind, link):
     sc = client.get(f"/v1/demo/scenario?kind={kind}&link={link}").json()
     out = []
     for w in sc["windows"]:
-        body = {k: w[k] for k in ("schema_version", "window_start_utc", "run_id", "features")}
+        body = {k: w[k] for k in ("schema_version", "window_start_utc", "run_id", "e2e_probes", "features")}
         out.append((w["truth"], client.post("/v1/predict", json=body).json()))
     return out
 
