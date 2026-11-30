@@ -1,5 +1,5 @@
 import numpy as np
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import LeaveOneGroupOut
@@ -8,15 +8,21 @@ from sklearn.preprocessing import StandardScaler
 from baselines import scores
 from load_data import FEATURES, load, split
 
+KINDS = ["logistic_regression", "random_forest", "boosting"]
+
 
 def build(kind):
+    if kind not in KINDS:
+        raise ValueError(f"Unknown model '{kind}'. Choose one of {KINDS}")
     fill = SimpleImputer(strategy="median", add_indicator=True,
                          keep_empty_features=True)
     if kind == "logistic_regression":
         return make_pipeline(fill, StandardScaler(),
                              LogisticRegression(max_iter=2000))
-    return make_pipeline(fill, RandomForestClassifier(n_estimators=200,
-                                                      random_state=42))
+    if kind == "random_forest":
+        return make_pipeline(fill, RandomForestClassifier(n_estimators=200,
+                                                          random_state=42))
+    return make_pipeline(fill, HistGradientBoostingClassifier(random_state=42))
 
 
 def fit(train, kind):
@@ -38,7 +44,7 @@ def predict(models, data):
 
 if __name__ == "__main__":
     dev, _ = split(load())           # the test set stays locked
-    for kind in ["logistic_regression", "random_forest"]:
+    for kind in KINDS:
         results = []
         folds = LeaveOneGroupOut().split(dev, groups=dev["session_id"])
         for train_i, valid_i in folds:
