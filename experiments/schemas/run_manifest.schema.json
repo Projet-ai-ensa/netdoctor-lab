@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://netdoctor-lab/schemas/run_manifest.schema.json",
-  "title": "NetDoctor Lab Simulation Run Manifest",
+  "title": "NetDoctor Lab Run Manifest",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -46,7 +46,7 @@
     },
     "mode": {
       "type": "string",
-      "enum": ["simulated", "dry-run", "mock"]
+      "enum": ["simulated", "dry-run", "mock", "real"]
     },
     "seed": {
       "type": ["integer", "null"]

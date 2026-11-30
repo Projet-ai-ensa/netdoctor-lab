@@ -1,4 +1,3 @@
-import pytest
 
 from experiments.runner.run import run_experiment
 
