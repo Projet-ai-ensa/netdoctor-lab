@@ -2,144 +2,261 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NetDoctor Lab · Dashboard</title>
 <style>
-:root{--bg:#0f1b29;--card:#162638;--ink:#e8eef4;--mute:#8fa3b5;--ok:#3ecf8e;--warn:#f5b942;--bad:#f0616d;--gap:#7a8794;--acc:#42c6b8}
-*{box-sizing:border-box}body{margin:0;font:15px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:24px;max-width:1000px;margin-inline:auto}
-h1{font-size:20px;margin:0 0 4px}.sub{color:var(--mute);margin-bottom:12px}
+:root{--bg:#0b0b24;--panel:#14153a;--panel2:#1a1c46;--line:#3a3c78;--ink:#f1f3ff;--mute:#9aa0d6;--green:#4df0a8;--purple:#9b8cff;--amber:#ffc65c;--pink:#ff6b9a;--gap:#7d83b8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Cascadia Mono",Consolas,"Courier New",monospace;padding:22px;max-width:1080px;margin-inline:auto;
+ background-image:radial-gradient(#23245a 1px,transparent 1px);background-size:22px 22px}
+.up{text-transform:uppercase;letter-spacing:.06em}
+.kick{display:flex;justify-content:space-between;align-items:center;color:var(--green);font-weight:700}
+.prog{display:flex;gap:6px}.prog i{width:16px;height:12px;background:#33356d;display:block}.prog i.on{background:var(--green)}
+h1{font-size:34px;margin:6px 0 2px;letter-spacing:.02em;text-shadow:3px 3px 0 #000}
+.sub{color:var(--mute);margin-bottom:10px}
+.health{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.badge{padding:2px 8px;background:var(--panel2);border:2px solid var(--line);font-size:12px}.badge.warn{border-color:var(--amber);color:var(--amber)}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
-select,button{background:var(--card);color:var(--ink);border:1px solid #2b4259;border-radius:6px;padding:8px 12px;font:inherit;cursor:pointer}
-button.act{background:var(--acc);color:#04201d;border:0;font-weight:600}
-.tabs button.on{background:var(--acc);color:#04201d;border:0;font-weight:700}
-.card{background:var(--card);border-radius:10px;padding:16px;margin-bottom:14px}
-.banner{border-left:5px solid var(--acc);padding:10px 14px;border-radius:6px;background:#12304a;margin-bottom:14px;font-weight:600}
-.banner.synthetic{border-color:var(--warn);background:#3b3217}.banner.warn{border-color:var(--bad);background:#40202a}
-.state{font-size:28px;font-weight:700}.healthy{color:var(--ok)}.packet_loss{color:var(--warn)}.link_down{color:var(--bad)}.insufficient_data,.none{color:var(--gap)}
-.meta{color:var(--mute);font-size:13px;margin-top:6px}.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;background:#223a52;margin-right:6px}
-.badge.warn{background:#5a4a14;color:#ffe29a}
-svg{width:100%;height:150px}svg text{fill:var(--ink);font-size:12px}
-table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:4px 8px;border-bottom:1px solid #223a52;font-size:13px}th{color:var(--mute);font-weight:500}
-.gap{color:var(--gap);font-style:italic}.hit{color:var(--bad);font-weight:600}
-#timeline{display:flex;gap:3px;flex-wrap:wrap}#timeline span{width:18px;height:18px;border-radius:3px;background:var(--gap)}
-#timeline span.healthy{background:var(--ok)}#timeline span.packet_loss{background:var(--warn)}#timeline span.link_down{background:var(--bad)}
-.mono{font-family:monospace}
+button,select{background:var(--panel);color:var(--ink);border:3px solid var(--line);padding:7px 12px;font:inherit;font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:.04em}
+button:hover{border-color:var(--purple)}button.on,button.go{background:var(--green);color:#04251a;border-color:var(--green)}button:disabled{opacity:.4;cursor:default}
+.banner{border:3px solid var(--green);background:var(--panel);padding:9px 13px;margin-bottom:12px;font-weight:700}
+.banner.synthetic{border-color:var(--amber);color:var(--amber)}.banner.warn{border-color:var(--pink);color:var(--pink)}
+.stage{position:relative;display:grid;grid-template-columns:1.25fr 1fr;gap:16px;border:3px solid var(--line);background:var(--panel);padding:16px;margin-bottom:0}
+.stage:before,.stage:after{content:"";position:absolute;width:22px;height:22px;border:4px solid var(--purple)}
+.stage:before{top:-4px;left:-4px;border-right:0;border-bottom:0}.stage:after{right:-4px;bottom:-4px;border-left:0;border-top:0}
+@media(max-width:760px){.stage{grid-template-columns:1fr}}
+#scene{width:100%;height:auto;display:block;background:#101135;image-rendering:pixelated}
+#scene text{fill:var(--ink);font:700 11px "Cascadia Mono",Consolas,monospace}
+.side{display:flex;flex-direction:column;gap:10px}
+.box{border:3px solid var(--line);border-left:7px solid var(--purple);background:var(--panel2);padding:7px 11px}
+.box.g{border-left-color:var(--green)}.box.a{border-left-color:var(--amber)}.box.p{border-left-color:var(--pink)}
+.box h4{margin:0;font-size:12px;color:var(--mute);letter-spacing:.08em}.box div{font-weight:700;font-size:15px;margin-top:2px}
+.menu{display:flex;flex-direction:column;gap:6px}
+.menu div{border:3px solid var(--line);padding:6px 10px;font-weight:700;color:var(--mute);background:var(--panel2)}
+.menu div.cur{color:var(--ink);border-color:var(--green);background:#12392f}.menu div.cur:before{content:"> "}
+.menu div.s2.cur{border-color:var(--amber);background:#3a2f12}.menu div.s3.cur{border-color:var(--pink);background:#3d1630}.menu div.s4.cur{border-color:var(--green)}
+.caption{border:3px solid var(--line);border-top:0;background:var(--panel);padding:12px 16px;text-align:center;font-weight:700;font-size:16px;margin-bottom:14px}
+.card{border:3px solid var(--line);background:var(--panel);padding:14px;margin-bottom:14px}
+.state{font-size:30px;font-weight:700;text-shadow:3px 3px 0 #000}
+.healthy{color:var(--green)}.packet_loss{color:var(--amber)}.link_down{color:var(--pink)}.insufficient_data,.none{color:var(--gap)}
+.meta{color:var(--mute);font-size:12px;margin-top:5px;word-break:break-word}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:4px 8px;border-bottom:2px solid #262863;font-size:12px}th{color:var(--mute)}
+.gapv{color:var(--gap);font-style:italic}.hit{color:var(--pink);font-weight:700}
+#timeline{display:flex;gap:4px;flex-wrap:wrap}#timeline span{width:20px;height:20px;background:var(--gap);border:2px solid #000}
+#timeline span.healthy{background:var(--green)}#timeline span.packet_loss{background:var(--amber)}#timeline span.link_down{background:var(--pink)}
 </style></head><body>
+<div class="kick up"><span id="kick">Team brief / diagnosis</span><span class="prog" id="prog"><i></i><i></i><i></i><i></i></span></div>
 <h1>NetDoctor Lab</h1>
-<div class="sub">Diagnosis only: what state the network appears to be in, and which link is the likely location. Nothing here controls the lab.</div>
-<div id="health" class="meta"></div>
+<div class="sub">Diagnosis only: what state the network appears to be in, and the likely link. Nothing here controls the lab.</div>
+<div class="health" id="health"></div>
 
-<div class="row tabs" role="tablist">
- <button id="tab-live" data-mode="live">Live measured</button>
- <button id="tab-recorded" data-mode="recorded">Recorded real</button>
- <button id="tab-synthetic" data-mode="synthetic">Synthetic demo</button>
+<div class="row" role="tablist">
+ <button id="tab-live">Live measured</button><button id="tab-recorded">Recorded real</button><button id="tab-synthetic">Synthetic demo</button>
 </div>
 <div id="banner" class="banner"></div>
 <div class="row" id="controls"></div>
 
+<div class="stage">
+ <svg id="scene" viewBox="0 0 640 230" shape-rendering="crispEdges" role="img" aria-label="Network topology with animated packets"></svg>
+ <div class="side">
+  <div class="box" id="b-ospf"><h4 class="up">OSPF neighbors</h4><div id="v-ospf">-</div></div>
+  <div class="box a" id="b-qual"><h4 class="up">Traffic quality</h4><div id="v-qual">-</div></div>
+  <div class="box g" id="b-where"><h4 class="up">Where is the fault?</h4><div id="v-where">-</div></div>
+  <div class="menu up">
+   <div class="s1" id="m1">Healthy</div><div class="s2" id="m2">Mild loss / OSPF up</div>
+   <div class="s3" id="m3">Link down / reroute</div><div class="s4" id="m4">Recovery observed</div>
+  </div>
+ </div>
+</div>
+<div class="caption" id="caption">Waiting for a window.</div>
+
 <div class="card"><div id="state" class="state insufficient_data">waiting</div>
  <div id="where" class="meta"></div><div id="note" class="meta"></div>
- <div id="times" class="meta mono"></div><div id="expected" class="meta"></div></div>
-<div class="card"><svg id="topo" viewBox="0 0 600 150"></svg></div>
-<div class="card"><div class="meta" style="margin:0 0 6px">Recent windows (oldest left). Hover a cell for details.</div><div id="timeline"></div></div>
-<div class="card"><table id="meas"><thead><tr><th>Measurement</th><th>Value</th></tr></thead><tbody></tbody></table>
- <div id="gaps" class="meta"></div></div>
+ <div id="times" class="meta"></div><div id="expected" class="meta"></div></div>
+<div class="card"><div class="meta up" style="margin:0 0 6px">Recent windows (oldest left). Hover a cell.</div><div id="timeline"></div></div>
+<div class="card"><table id="meas"><thead><tr><th>Measurement</th><th>Value</th></tr></thead><tbody></tbody></table><div id="gaps" class="meta"></div></div>
 <div class="card"><table id="log"><thead><tr><th>Window start (UTC, as captured)</th><th>Result</th><th>Likely link</th><th>Expected (synthetic only)</th></tr></thead><tbody></tbody></table></div>
+<div class="meta">Packet animation is illustrative: it shows the model's current reading, it is not a packet capture.</div>
 
 <script>
 const SVGNS='http://www.w3.org/2000/svg';
-const LINKS={r1_r2:[300,20,200,110],r2_r3:[300,20,400,110],r1_r3:[200,110,400,110]};
-const NODES={R1:[200,110],R2:[300,20],R3:[400,110],Client:[80,110],Server:[520,110]};
+const GEO={client:[40,150],R1:[150,150],R2:[320,48],R3:[490,150],server:[600,150]};
+const LINKS={r1_r2:['R1','R2'],r2_r3:['R2','R3'],r1_r3:['R1','R3']};
+const ROUTE_PRIMARY=['client','R1','R3','server'],ROUTE_ALT=['client','R1','R2','R3','server'];
+const COL={green:'#4df0a8',purple:'#9b8cff',amber:'#ffc65c',pink:'#ff6b9a',line:'#3a3c78'};
 const LABEL={healthy:'Healthy',packet_loss:'Packet loss',link_down:'Link outage',insufficient_data:'Insufficient data'};
 const MODES={
- live:{title:'LIVE MEASURED',text:'Windows captured from the running lab, scored by the model shown above.',cls:''},
- recorded:{title:'RECORDED REAL',text:'Replay of a stored real capture. Timestamps are shown as captured, not as now.',cls:''},
- synthetic:{title:'SYNTHETIC DEMO',text:'Made-up windows generated by the API. These are not measurements.',cls:'synthetic'}};
-let mode=null,timer=null,inflight=false,lastKey=null,runToken=0;
+ live:{title:'Live measured',text:'Windows captured from the running lab, scored by the model shown above.',cls:''},
+ recorded:{title:'Recorded real',text:'Replay of a stored real capture. Timestamps are shown as captured, not as now.',cls:''},
+ synthetic:{title:'Synthetic demo',text:'Made-up windows generated by the API. These are not measurements.',cls:'synthetic'}};
+let mode=null,timer=null,inflight=false,lastKey=null,runToken=0,sawFault=false;
+let anim={route:ROUTE_PRIMARY,drop:null,down:null,state:'idle'};
 
 const $=id=>document.getElementById(id);
 function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined&&text!==null)e.textContent=String(text);if(cls)e.className=cls;return e}
-function setText(id,text){$(id).textContent=text}
+function setText(id,t){$(id).textContent=t}
 function clear(n){while(n.firstChild)n.removeChild(n.firstChild)}
 function svg(tag,attrs,text){const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!==undefined)e.textContent=text;return e}
 async function getJSON(url,opts){const r=await fetch(url,opts);const b=await r.json().catch(()=>({}));if(!r.ok)throw new Error((b&&b.detail&&JSON.stringify(b.detail).slice(0,200))||('HTTP '+r.status));return b}
+const nm=k=>k.replace('_','-').toUpperCase();
 
-function topo(link,state){
- const s=$('topo');clear(s);
- s.appendChild(svg('line',{x1:80,y1:110,x2:200,y2:110,stroke:'#3b556e','stroke-width':2}));
- s.appendChild(svg('line',{x1:400,y1:110,x2:520,y2:110,stroke:'#3b556e','stroke-width':2}));
- for(const k of Object.keys(LINKS)){
-  const [x1,y1,x2,y2]=LINKS[k];const hit=k===link&&(state==='link_down'||state==='packet_loss');
-  const a={x1,y1,x2,y2,stroke:hit?(state==='link_down'?'#f0616d':'#f5b942'):'#42c6b8','stroke-width':hit?5:2};
-  if(hit&&state==='link_down')a['stroke-dasharray']='6 5';
-  s.appendChild(svg('line',a));
-  s.appendChild(svg('text',{x:(x1+x2)/2,y:(y1+y2)/2-6,'text-anchor':'middle'},k.replace('_','-').toUpperCase()));}
- for(const n of Object.keys(NODES)){const [x,y]=NODES[n];
-  s.appendChild(svg('rect',{x:x-28,y:y-14,width:56,height:28,rx:5,fill:'#10263b',stroke:'#42c6b8'}));
-  s.appendChild(svg('text',{x,y:y+4,'text-anchor':'middle'},n));}}
+/* ---------- scene (static parts) ---------- */
+function mid(a,b){return[(GEO[a][0]+GEO[b][0])/2,(GEO[a][1]+GEO[b][1])/2]}
+function drawScene(){
+ const s=$('scene');clear(s);
+ const seg=(a,b,color,w,dash)=>{const at={x1:GEO[a][0],y1:GEO[a][1],x2:GEO[b][0],y2:GEO[b][1],stroke:color,'stroke-width':w};if(dash)at['stroke-dasharray']=dash;s.appendChild(svg('line',at))};
+ seg('client','R1',COL.line,3);seg('R3','server',COL.line,3);
+ for(const id of Object.keys(LINKS)){const [a,b]=LINKS[id];
+  let color=COL.line,w=3,dash=null;
+  if(anim.down===id){color=COL.pink;w=5;dash='8 6'}
+  else if(anim.drop===id){color=COL.amber;w=5}
+  else if(anim.state==='ok'){color=anim.route===ROUTE_ALT&&id!=='r1_r3'?COL.purple:(id==='r1_r3'&&anim.route===ROUTE_PRIMARY?'#5a5db0':COL.line)}
+  seg(a,b,color,w,dash);
+  const [mx,my]=mid(a,b);
+  s.appendChild(svg('text',{x:mx+(id==='r1_r2'?-34:id==='r2_r3'?34:0),y:my+(id==='r1_r3'?20:-6),'text-anchor':'middle'},nm(id)));}
+ if(anim.down){const [mx,my]=mid(...LINKS[anim.down]);
+  s.appendChild(svg('line',{x1:mx-9,y1:my-9,x2:mx+9,y2:my+9,stroke:COL.pink,'stroke-width':6}));
+  s.appendChild(svg('line',{x1:mx-9,y1:my+9,x2:mx+9,y2:my-9,stroke:COL.pink,'stroke-width':6}));}
+ for(const [k,label,c,big] of [['R1','R1',COL.green,1],['R2','R2',COL.purple,1],['R3','R3',COL.green,1],['client','CLIENT',COL.line,0],['server','SERVER',COL.line,0]]){
+  const [x,y]=GEO[k],w=big?46:40,h=big?32:24;
+  s.appendChild(svg('rect',{x:x-w/2,y:y-h/2,width:w,height:h,fill:'#101135',stroke:c,'stroke-width':4}));
+  if(big)s.appendChild(svg('text',{x,y:y+4,'text-anchor':'middle'},'-→'));
+  s.appendChild(svg('text',{x,y:y+(big?h/2+16:h/2+14),'text-anchor':'middle'},label));}
+ s.appendChild(svg('g',{id:'packets'}));
+}
 
-function windowEnd(startUtc){const d=new Date(startUtc);return new Date(d.getTime()+30000).toISOString().replace('.000Z','Z')}
-function matches(truth,p){return (p.state===truth.state)&&((p.link_id||null)===(truth.link_id||null)||(p.link_id==='none'&&!truth.link_id))}
+/* ---------- packets (illustrative animation) ---------- */
+const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+let packets=[],lastSpawn=0,lastTs=0,rafId=null;
+const SPEED=95;
+function routePts(r){return r.map(k=>GEO[k])}
+function segLens(pts){const L=[];for(let i=1;i<pts.length;i++)L.push(Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));return L}
+function posAt(pts,L,s){let i=0;while(i<L.length-1&&s>L[i]){s-=L[i];i++}const t=Math.min(1,s/L[i]);return[pts[i][0]+(pts[i+1][0]-pts[i][0])*t,pts[i][1]+(pts[i+1][1]-pts[i][1])*t]}
+function dropDistance(route,linkId){ // distance along route to the middle of the faulty link
+ if(!linkId)return null;const [a,b]=LINKS[linkId];let d=0;
+ for(let i=1;i<route.length;i++){const p=GEO[route[i-1]],q=GEO[route[i]],len=Math.hypot(q[0]-p[0],q[1]-p[1]);
+  if((route[i-1]===a&&route[i]===b)||(route[i-1]===b&&route[i]===a))return d+len/2;d+=len}
+ return null}
+function spawn(ts){
+ const pts=routePts(anim.route),L=segLens(pts),total=L.reduce((x,y)=>x+y,0);
+ const dd=dropDistance(anim.route,anim.drop);
+ packets.push({s:0,pts,L,total,dropAt:(dd!==null&&Math.random()<0.45)?dd:null,deadAt:null,color:anim.route===ROUTE_ALT?COL.purple:COL.green});
+ lastSpawn=ts}
+function frame(ts){
+ rafId=requestAnimationFrame(frame);
+ const dt=Math.min(0.1,(ts-lastTs)/1000);lastTs=ts;
+ const g=$('packets');if(!g)return;
+ if(anim.state==='ok'&&ts-lastSpawn>(anim.drop?330:480))spawn(ts);
+ clear(g);
+ packets=packets.filter(p=>p.s<p.total&&!(p.deadAt&&ts-p.deadAt>350));
+ for(const p of packets){
+  if(!p.deadAt){p.s+=SPEED*dt;if(p.dropAt!==null&&p.s>=p.dropAt){p.deadAt=ts;p.s=p.dropAt}}
+  const [x,y]=posAt(p.pts,p.L,Math.min(p.s,p.total-0.01));
+  if(p.deadAt){const k=(ts-p.deadAt)/350;
+   for(const [dx,dy] of [[-7,-7],[8,-5],[-5,8],[9,7]])g.appendChild(svg('rect',{x:x+dx*(1+k*1.5)-2,y:y+dy*(1+k*1.5)-2,width:4,height:4,fill:COL.pink,opacity:1-k}));
+  }else g.appendChild(svg('rect',{x:x-4,y:y-4,width:8,height:8,fill:p.color}));}
+}
+function staticPackets(){ // reduced-motion: a few fixed packets along the route
+ const g=$('packets');if(!g)return;clear(g);const pts=routePts(anim.route),L=segLens(pts),tot=L.reduce((a,b)=>a+b,0);
+ for(let i=1;i<=6;i++){const [x,y]=posAt(pts,L,tot*i/7);g.appendChild(svg('rect',{x:x-4,y:y-4,width:8,height:8,fill:anim.route===ROUTE_ALT?COL.purple:COL.green}))}}
+function startAnim(){if(reduce){staticPackets();return}if(!rafId){lastTs=performance.now();rafId=requestAnimationFrame(frame)}}
+
+function setAnim(state,link){ // state: result state or null (idle)
+ const ok=state==='healthy'||state==='packet_loss'||state==='link_down';
+ anim={state:ok?'ok':'idle',route:(state==='link_down'&&link==='r1_r3')?ROUTE_ALT:ROUTE_PRIMARY,
+  drop:state==='packet_loss'?link:null,down:state==='link_down'?link:null};
+ packets=[];drawScene();if(ok)startAnim()}
+
+/* ---------- result ---------- */
+function windowEnd(s){return new Date(new Date(s).getTime()+30000).toISOString().replace('.000Z','Z')}
+function matches(t,p){return p.state===t.state&&((p.link_id||null)===(t.link_id||null)||(p.link_id==='none'&&!t.link_id))}
+function stageOf(st){if(st==='healthy')return sawFault?4:1;if(st==='packet_loss')return 2;if(st==='link_down')return 3;return 0}
+const CAPTION={
+ 0:'Not enough valid data to judge. The model abstains.',
+ 1:'All three links look clean. The model sees no fault.',
+ 2:'OSPF can stay up while packets go missing. The model points at a likely link (a score, not proof).',
+ 3:'A neighbor is down. The model points at a likely link.',
+ 4:'Back to healthy after a fault. Independent recovery proof comes from the lab logs.'};
+
+function neighbors(f){
+ const down=Object.keys(LINKS).filter(k=>f[k+'_neighbor_up']===0),unk=Object.keys(LINKS).filter(k=>f[k+'_neighbor_up']==null);
+ if(down.length)return['DOWN: '+down.map(nm).join(', '),'p'];
+ if(unk.length)return['UNKNOWN: '+unk.map(nm).join(', '),''];
+ return['UP (all 3 links)','g']}
+function quality(f){
+ const l=f.e2e_loss_pct,r=f.e2e_rtt_ms;
+ const lt=(l===null||l===undefined)?'loss gap':('loss '+l+'%'),rt=(r===null||r===undefined)?'rtt gap':('rtt '+r+' ms');
+ return[((l>=2)?'LOSS':'CLEAN')+' · '+lt+' · '+rt,(l>=2)?'a':'g']}
 
 function showResult(w,p,extra){
  extra=extra||{};
  const st=p.state||'insufficient_data';
+ if(st==='packet_loss'||st==='link_down')sawFault=true;
+ const stage=stageOf(st);
  const stEl=$('state');stEl.className='state '+st;stEl.textContent=LABEL[st];
  const link=p.link_id&&p.link_id!=='none'?p.link_id:null;
- if(p.status==='insufficient_data'){
-  setText('where','Model abstained: not enough valid data.');setText('note','Reasons: '+p.reasons.join(', '));
- }else{
-  setText('where',(link?'Likely link: '+link.replace('_','-').toUpperCase():'No link identified')+
-   ' · model score '+(p.confidence===null?'n/a':p.confidence.toFixed(2)));
-  setText('note','A likely location is not a confirmed fault. The score is the model\'s own, not a probability of being correct.');}
+ if(p.status==='insufficient_data'){setText('where','Model abstained: not enough valid data.');setText('note','Reasons: '+p.reasons.join(', '))}
+ else{setText('where',(link?'Likely link: '+nm(link):'No link identified')+' · model score '+(p.confidence===null?'n/a':p.confidence.toFixed(2)));
+  setText('note','A likely location is not a confirmed fault. The score is the model\'s own, not a probability of being correct.')}
  let t='Window '+p.window_start_utc+' to '+windowEnd(p.window_start_utc)+' · model '+p.model_kind+' '+p.model_version+' · schema '+p.schema_version;
  if(extra.age!==undefined&&extra.age!==null)t+=' · observation age '+extra.age+' s';
  setText('times',t);
- setText('expected',w.truth?('Expected (synthetic): '+w.truth.phase+' / '+w.truth.state+(w.truth.link_id?' @ '+w.truth.link_id:'')+
-   (matches(w.truth,p)?' · matches':' · DIFFERS from observed')):'');
- topo(p.link_id,st);
+ setText('expected',w.truth?('Expected (synthetic): '+w.truth.phase+' / '+w.truth.state+(w.truth.link_id?' @ '+w.truth.link_id:'')+(matches(w.truth,p)?' · matches':' · DIFFERS from observed')):'');
+ // stage menu, progress, side boxes, caption
+ for(let i=1;i<=4;i++)$('m'+i).classList.toggle('cur',i===stage);
+ [...$('prog').children].forEach((c,i)=>c.classList.toggle('on',stage>0&&i<stage));
+ const [ot,oc]=neighbors(w.features),[qt,qc]=quality(w.features);
+ setText('v-ospf',ot);$('b-ospf').className='box '+oc;setText('v-qual',qt);$('b-qual').className='box '+qc;
+ setText('v-where',p.status==='insufficient_data'?'MODEL ABSTAINED':(link&&st!=='healthy'?'LIKELY '+nm(link):'NO FAULT FOUND'));
+ $('b-where').className='box '+(st==='link_down'?'p':st==='packet_loss'?'a':'g');
+ let cap=CAPTION[stage];
+ if(stage===3)cap=link==='r1_r3'?'Direct link lost. Traffic detours via R2. Model: likely link R1-R3.':'Link '+nm(link||'?')+' is down. The direct R1-R3 path is still used.';
+ if(stage===2&&link)cap='OSPF can stay up while packets go missing. Model: likely link '+nm(link)+' (a score, not proof).';
+ setText('caption',cap);
+ setAnim(p.status==='insufficient_data'?null:st,link);
+ // table, timeline, log
  const tb=document.querySelector('#meas tbody');clear(tb);
- const rows=[['e2e_probes (quality)',w.e2e_probes]].concat(Object.entries(w.features));
- for(const [k,v] of rows){const tr=el('tr');tr.appendChild(el('td',k));
-  const td=el('td',null);if(v===null||v===undefined){td.textContent='gap (no data)';td.className='gap'}else{td.textContent=v;if(link&&k.indexOf(link)===0&&st!=='healthy')td.className='hit'}
-  tr.appendChild(td);tb.appendChild(tr);}
+ for(const [k,v] of [['e2e_probes (quality)',w.e2e_probes]].concat(Object.entries(w.features))){
+  const tr=el('tr');tr.appendChild(el('td',k));const td=el('td',null);
+  if(v===null||v===undefined){td.textContent='gap (no data)';td.className='gapv'}else{td.textContent=v;if(link&&k.indexOf(link)===0&&st!=='healthy')td.className='hit'}
+  tr.appendChild(td);tb.appendChild(tr)}
  setText('gaps',p.data_gaps.length?'Data gaps: '+p.data_gaps.join(', '):'No data gaps in this window.');
  const cell=el('span',null,null);cell.className=st;cell.title=p.window_start_utc+' '+LABEL[st];$('timeline').appendChild(cell);
  while($('timeline').children.length>30)$('timeline').removeChild($('timeline').firstChild);
- const lg=document.querySelector('#log tbody');const tr=el('tr');
- tr.appendChild(el('td',p.window_start_utc,'mono'));tr.appendChild(el('td',LABEL[st]));
- tr.appendChild(el('td',link||'-'));tr.appendChild(el('td',w.truth?(w.truth.phase+': '+w.truth.state+(w.truth.link_id?' @ '+w.truth.link_id:'')):'-'));
+ const lg=document.querySelector('#log tbody'),tr=el('tr');
+ tr.appendChild(el('td',p.window_start_utc));tr.appendChild(el('td',LABEL[st]));tr.appendChild(el('td',link||'-'));
+ tr.appendChild(el('td',w.truth?(w.truth.phase+': '+w.truth.state+(w.truth.link_id?' @ '+w.truth.link_id:'')):'-'));
  lg.insertBefore(tr,lg.firstChild);
 }
 
 async function predict(w){
  return getJSON('/v1/predict',{method:'POST',headers:{'content-type':'application/json'},
   // Only inference inputs are sent. Phase/truth/severity never leave the browser.
-  body:JSON.stringify({schema_version:w.schema_version,window_start_utc:w.window_start_utc,run_id:w.run_id||null,e2e_probes:w.e2e_probes,features:w.features})});}
+  body:JSON.stringify({schema_version:w.schema_version,window_start_utc:w.window_start_utc,run_id:w.run_id||null,e2e_probes:w.e2e_probes,features:w.features})})}
 
 function resetView(){
- clearTimeout(timer);timer=null;inflight=false;lastKey=null;runToken++;
+ clearTimeout(timer);timer=null;inflight=false;lastKey=null;runToken++;sawFault=false;
  clear($('timeline'));clear(document.querySelector('#log tbody'));clear(document.querySelector('#meas tbody'));
  setText('state','waiting');$('state').className='state insufficient_data';
- for(const id of ['where','note','times','expected','gaps'])setText(id,'');topo(null,'healthy');}
+ for(const id of ['where','note','times','expected','gaps'])setText(id,'');
+ for(const id of ['v-ospf','v-qual','v-where'])setText(id,'-');
+ for(let i=1;i<=4;i++)$('m'+i).classList.remove('cur');[...$('prog').children].forEach(c=>c.classList.remove('on'));
+ setText('caption','Waiting for a window.');setAnim(null,null)}
 
-function banner(extraText,warn){
- const m=MODES[mode];const b=$('banner');b.className='banner '+(warn?'warn':m.cls);b.textContent=m.title+' · '+m.text+(extraText?' '+extraText:'');}
+function banner(extra,warn){const m=MODES[mode],b=$('banner');b.className='banner up '+(warn?'warn':m.cls);b.textContent=m.title+' · '+m.text+(extra?' '+extra:'')}
 
 function setMode(m){
  mode=m;resetView();
  for(const k of Object.keys(MODES))$('tab-'+k).className=k===m?'on':'';
- banner();const c=$('controls');clear(c);
+ setText('kick','Team brief / '+MODES[m].title);banner();const c=$('controls');clear(c);
  if(m==='synthetic'){
   const kind=el('select');[['link_down','Link outage'],['packet_loss','Packet loss']].forEach(([v,t])=>{const o=el('option',t);o.value=v;kind.appendChild(o)});
   const link=el('select');['r1_r3','r1_r2','r2_r3'].forEach(v=>link.appendChild(el('option',v)));
-  const go=el('button','Run scenario','act');go.onclick=()=>runSynthetic(kind.value,link.value);
-  c.append(kind,link,go);
+  const go=el('button','Run scenario','go');go.onclick=()=>runSynthetic(kind.value,link.value);c.append(kind,link,go);
  }else if(m==='recorded'){
-  const sel=el('select');const go=el('button','Replay recording','act');c.append(sel,go);
+  const sel=el('select'),go=el('button','Replay recording','go');c.append(sel,go);
   getJSON('/v1/recordings').then(r=>{
    if(!r.recordings.length){sel.appendChild(el('option','(no recordings configured)'));go.disabled=true;banner('No recorded real captures are available on this server.',true);return}
-   r.recordings.forEach(n=>sel.appendChild(el('option',n)));}).catch(e=>banner('Recordings unavailable: '+e.message,true));
+   r.recordings.forEach(n=>sel.appendChild(el('option',n)))}).catch(e=>banner('Recordings unavailable: '+e.message,true));
   go.onclick=()=>runRecorded(sel.value);
- }else{startLive()}
-}
+ }else startLive()}
 
 function stepper(windows,token){
  let i=0;
@@ -147,8 +264,8 @@ function stepper(windows,token){
   if(token!==runToken||i>=windows.length)return;
   const w=windows[i++];
   try{showResult(w,await predict(w))}catch(e){banner('API error: '+e.message,true);return}
-  timer=setTimeout(step,1000);};
- step();}
+  timer=setTimeout(step,1600)};
+ step()}
 async function runSynthetic(kind,link){resetView();const t=runToken;
  try{const sc=await getJSON('/v1/demo/scenario?kind='+encodeURIComponent(kind)+'&link='+encodeURIComponent(link));stepper(sc.windows,t)}catch(e){banner('API error: '+e.message,true)}}
 async function runRecorded(name){resetView();const t=runToken;
@@ -170,19 +287,19 @@ function startLive(){
      if(r.status==='stale')banner('STALE: newest window '+r.last_window_utc+' ended '+r.age_s+' s ago. No newer data.',true);
      else banner('Receiving. Last window '+r.last_window_utc+'.');
      if(key!==lastKey){lastKey=key;showResult(r.window,await predict(r.window),{age:r.age_s})}
-     else setText('times',$('times').textContent.replace(/ · observation age .*$/,'')+' · observation age '+r.age_s+' s');}
+     else setText('times',$('times').textContent.replace(/ · observation age .*$/,'')+' · observation age '+r.age_s+' s')}
    }catch(e){banner('Service error: '+e.message+'.'+(lastKey?' Last window shown: '+lastKey.split('|')[1]+'.':''),true)}
    finally{inflight=false}}
-  if(t===runToken)timer=setTimeout(poll,2000);};
- poll();}
+  if(t===runToken)timer=setTimeout(poll,2000)};
+ poll()}
 
 async function loadHealth(){
- try{const h=await getJSON('/v1/health');const box=$('health');clear(box);
+ try{const h=await getJSON('/v1/health'),box=$('health');clear(box);
   box.appendChild(el('span','model: '+h.model_kind+' '+h.model_version,'badge'+(h.model_kind==='rule_baseline'?' warn':'')));
   box.appendChild(el('span','API '+h.api_version+' · schema '+h.schema_version,'badge'));
   if(h.provenance.bundle_sha256)box.appendChild(el('span','bundle sha256 '+h.provenance.bundle_sha256.slice(0,12),'badge'));
   if(h.model_kind==='rule_baseline')box.appendChild(el('span','Rule baseline in use: not the trained model. '+(h.provenance.reason||''),'badge warn'));
  }catch(e){setText('health','API unreachable: '+e.message)}}
 for(const k of Object.keys(MODES))$('tab-'+k).onclick=()=>setMode(k);
-loadHealth();setMode('synthetic');
+drawScene();loadHealth();setMode('synthetic');
 </script></body></html>
