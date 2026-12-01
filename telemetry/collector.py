@@ -64,7 +64,29 @@ def ping_job(stream: str, node: str, interface: str, target: str) -> dict:
     }
 
 
+def _frr_table_state(value, router_id: str) -> str | None:
+    """State of one neighbor in FRR's `show ip ospf neighbor json` table.
+
+    The table is {"neighbors": {"<neighbor router id>": [{"nbrState": "Full/DR", ...}]}}. A neighbor
+    missing from a non-empty table is not adjacent, so it is DOWN, not unknown: otherwise the live
+    windows would carry null exactly when a link fails and the API would abstain. An empty or
+    unrecognized table stays unknown (None).
+    """
+    table = value.get("neighbors") if isinstance(value, dict) else None
+    if not isinstance(table, dict) or not table:
+        return None
+    entries = table.get(router_id)
+    if not entries:
+        return "DOWN"
+    entry = entries[0] if isinstance(entries, list) else entries
+    state = entry.get("nbrState") or entry.get("state") or entry.get("converged") if isinstance(entry, dict) else None
+    return str(state).upper() if state else None
+
+
 def _find_neighbor_state(value, router_id: str) -> str | None:
+    table_state = _frr_table_state(value, router_id)
+    if table_state is not None:
+        return table_state
     if isinstance(value, dict):
         rid = str(value.get("neighborId") or value.get("neighbor_id") or value.get("routerId") or value.get("router_id") or "")
         state = value.get("state") or value.get("neighborState") or value.get("neighbor_state")
