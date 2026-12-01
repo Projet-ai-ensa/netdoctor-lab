@@ -25,7 +25,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 import api.app as app_mod  # noqa: E402
 from api import demo  # noqa: E402
-from api.model import REQUIRED_FEATURES, load_model  # noqa: E402
+from api.model import load_model, missing_required  # noqa: E402
 from data.schema import FEATURE_COLUMNS, LINKS, SCHEMA_VERSION  # noqa: E402
 
 ML_DIR = Path(__file__).resolve().parent.parent / "ml"
@@ -100,7 +100,7 @@ def comparison_windows():
             feats = {c: (float(row[c]) if row[c] != "" else None) for c in FEATURE_COLUMNS}
             windows.append({"schema_version": row["schema_version"], "window_start_utc": row["window_start_utc"],
                             "run_id": row["run_id"], "e2e_probes": float(row["e2e_probes"]), "features": feats})
-    return [w for w in windows if all(w["features"].get(f) is not None for f in REQUIRED_FEATURES)]
+    return [w for w in windows if not missing_required(w["features"])]
 
 
 def request_body(w):

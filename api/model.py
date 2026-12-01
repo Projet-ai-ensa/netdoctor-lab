@@ -15,12 +15,29 @@ from data.schema import FEATURE_COLUMNS, LINKS
 
 MIN_E2E_PROBES = 20  # provisional, same as ml/predict.py; to be agreed with Saad
 DEFAULT_MODEL_PATH = "ml/netdoctor_model.joblib"  # written by ml/save_model.py (not in Git)
-# Features that must be present for a trustworthy diagnosis. Throughput and RTT may be
-# legitimately empty during an outage, so they are not required.
-REQUIRED_FEATURES = ["e2e_loss_pct"] + [
-    f"{link}_{m}" for link in LINKS for m in ("loss_pct", "neighbor_up")
-]
+# What must be present for a trustworthy diagnosis is decided by missing_required() below.
+# Throughput and RTT may be legitimately empty, so they are never required.
 LOSS_THRESHOLD_PCT = 2.0
+
+
+def missing_required(features: dict) -> list[str]:
+    """Required measurements that are absent, in the order they are reported.
+
+    End-to-end loss and every link's OSPF neighbor state are always required. A link's loss
+    is required **unless that link's neighbor is down** (neighbor_up == 0): a probe sent
+    through a downed interface cannot be sent at all, so the collector records its loss as
+    unknown, as it did on every real outage window of session 01. The down neighbor is the
+    evidence in that case. A missing loss with the neighbor up, or with the neighbor itself
+    unknown, is still a gap.
+    """
+    gaps = [] if features.get("e2e_loss_pct") is not None else ["e2e_loss_pct"]
+    for link in LINKS:
+        neighbor = features.get(f"{link}_neighbor_up")
+        if features.get(f"{link}_loss_pct") is None and neighbor != 0:
+            gaps.append(f"{link}_loss_pct")
+        if neighbor is None:
+            gaps.append(f"{link}_neighbor_up")
+    return gaps
 
 
 class Model(Protocol):
@@ -39,7 +56,7 @@ class RuleModel:
         down = [l for l in LINKS if f[f"{l}_neighbor_up"] == 0]
         if down:
             return "link_down", down[0], 0.9
-        lossy = sorted(((f[f"{l}_loss_pct"], l) for l in LINKS), reverse=True)
+        lossy = sorted(((f[f"{l}_loss_pct"] or 0.0, l) for l in LINKS), reverse=True)
         top_loss, top_link = lossy[0]
         if top_loss >= LOSS_THRESHOLD_PCT:
             return "packet_loss", top_link, 0.7
@@ -56,7 +73,7 @@ def data_gaps(features: dict) -> list[str]:
 
 def insufficient_reasons(features: dict, e2e_probes: float | None) -> list[str]:
     """`e2e_probes` is a data-quality indicator (schema 0.2): it gates the answer but is never a predictor."""
-    reasons = [f"missing:{c}" for c in REQUIRED_FEATURES if features.get(c) is None]
+    reasons = [f"missing:{c}" for c in missing_required(features)]
     if e2e_probes is None:
         reasons.append("missing:e2e_probes")
     elif e2e_probes < MIN_E2E_PROBES:

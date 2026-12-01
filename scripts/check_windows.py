@@ -24,7 +24,7 @@ from pydantic import ValidationError  # noqa: E402
 
 from api import live  # noqa: E402
 from api.contract import FeatureWindow, parse_utc  # noqa: E402
-from api.model import MIN_E2E_PROBES, REQUIRED_FEATURES  # noqa: E402
+from api.model import MIN_E2E_PROBES, missing_required  # noqa: E402
 from data.schema import STRIDE_SECONDS  # noqa: E402
 
 
@@ -94,7 +94,7 @@ def check_file(path: Path, live_mode: bool = False) -> dict:
     all_windows = [w for _, w in windows]
     low = sum(1 for w in all_windows if w.e2e_probes is not None and w.e2e_probes < MIN_E2E_PROBES)
     nop = sum(1 for w in all_windows if w.e2e_probes is None)
-    missing_req = sum(1 for w in all_windows if any(w.features.get(f) is None for f in REQUIRED_FEATURES))
+    missing_req = sum(1 for w in all_windows if missing_required(w.features))
     if low or nop:
         warnings.append(f"{low + nop} window(s) have e2e_probes below {MIN_E2E_PROBES} or missing: the model will abstain")
     if missing_req:
