@@ -38,7 +38,28 @@ recordings/<run_id>.jsonl
 
 The live file is append-only across collector invocations; each recorded run gets its own JSONL file. Both window files contain only the five top-level schema 0.2 fields and exactly the 12 inference features. Windows are 30 seconds long, emitted every 10 seconds, and written only after completion. Missing values are JSON null. The collector's own capture manifest has mode real_telemetry and status captured; it is deliberately not an experiment manifest and cannot be used to label training data.
 
+## Finish a collection session
+
+For real collections, one command builds the training CSV, writes its manifest and can publish both:
+
+```bash
+python scripts/finalize_dataset.py --data /var/tmp/netdoctor   --output /var/tmp/netdoctor/windows_0.2.csv   --publish /path/to/shared/folder
+```
+
+It runs `scripts/build_real_dataset.py` (unchanged: it joins by session and time and recomputes `neighbor_up` from `raw.jsonl`), then `scripts/dataset_manifest.py`, then copies the CSV, `windows_0.2.manifest.json` and a `SHA256SUMS` file into a new folder `<publish>/<csv name>_<UTC time>/`. It never overwrites a folder or changes an input.
+
+The manifest holds the SHA-256 of the CSV and of every input, the repository commit, window counts per class and per session, the topology revision of each session, why each fault run was or was not used, and a **parity check** of the windows the collector wrote live against the windows rebuilt from `raw.jsonl` (the dashboard and training should see the same data). Warnings never change the CSV; `--strict` turns them into exit code 1 and blocks `--publish`. They cover:
+
+- a session missing any of the 7 classes (healthy, plus loss and outage on each of 3 links), or fewer than 3 complete sessions;
+- less than **25 minutes (1500 s) of healthy windows in a session** (`--min-healthy-seconds`, 0 disables). This is Chahd's controlled baseline; `scripts/collect_session.py --healthy-seconds 1500` records it. Confirm with Chahd whether 25 minutes applies per session or to one session overall;
+- empty `neighbor_up` cells, windows with fewer than 20 end-to-end probes, a fault run without a `topology_revision`, or mixed topology revisions;
+- live windows that differ from the rebuilt ones.
+
+`scripts/dataset_manifest.py` can also be run on its own on an existing CSV.
+
 ## Training export
+
+> `scripts/export_dataset.py` below joins labels by `run_id`. The collector and the experiment runner generate different run ids, so on real captures it cannot match them: use `scripts/finalize_dataset.py` above.
 
 Only Hiba's separate, verified experiment manifests with mode=real and status=accepted are eligible for labels. Never use the collector capture manifest as ground truth. After matching run IDs and checking the verified fault interval:
 
