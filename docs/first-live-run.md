@@ -2,7 +2,7 @@
 
 One session on the Linux VM that hosts the Containerlab lab. It proves the chain end to end and produces the evidence the V2 guide asks for.
 
-**What is already validated, and what is not.** Imrane ran the lab itself on the VM (`lab/evidence/`, repository commit `2120ac5`, Containerlab 0.83.0): the baseline and the post-recovery baseline passed, and iperf3 measured about 5.2 Gbit/s. **The recorded failover check failed**: the R1-R3 adjacency was still `Full` with 36 s of dead time left, which means the check ran before OSPF noticed the outage, and no passing re-run is recorded. The collector, the experiment runner and the API have **not** run against the real lab yet. Treat every step as a check, not a formality, and write down what differs from this page.
+**What is already validated, and what is not.** Imrane ran the lab on the VM (`lab/evidence/`, Containerlab 0.83.0): the baseline, the failover (R1-R3 `not-full`, routes via R2, traffic passing; the first attempt failed because it ran before OSPF noticed the outage) and the recovery passed, and iperf3 measured about 5.2 Gbit/s. The collector and the experiment runner then produced three real sessions (`data/real/`), and the model `nd-logistic_regression-1e24924a` was trained on two of them and tested once on the third (see `ml/README.md`). The OSPF neighbor values are right wherever they are present (3 windows of session 3 have an unknown OSPF state, from a bad stretch of the collector). **Not yet shown:** this dashboard running on the live feed of the lab during a fault and recovery, and per-link RTT, which is empty in every session with the cause unconfirmed. Treat every step as a check, not a formality, and write down what differs from this page.
 
 | Who | Does |
 | --- | --- |
@@ -46,6 +46,8 @@ curl -fsS http://127.0.0.1:8000/v1/health
 **Pass:** `/v1/health` shows `model_kind: trained_bundle`, the release `model_version`, and a `bundle_sha256` that matches Chahd's checksum. `live_source_configured` is `true`. Open the **Live measured** tab: it says *Waiting for data*. That is correct before the collector starts.
 
 If the badge says `rule_baseline`, the trained model is not loaded. Stop and fix it, or record that the run uses the baseline.
+
+The release model is `nd-logistic_regression-1e24924a`, SHA-256 `758af2bcb7bfc75572b62c60c3d1af76b6b48b1f2c868f0215560f1507f14426`. Before the first start, check it: `python scripts/check_bundle.py --bundle /path/to/netdoctor_model.joblib --dataset <csv> --sessions netdoctor-session-01 netdoctor-session-02 --expect-sha256 <the checksum above>`. It refuses a bundle with another checksum without opening it.
 
 ## 3. Collector (Saad), terminal B
 
@@ -132,9 +134,18 @@ Only after the evidence is saved, and only from runs that were accepted. The col
    ```
 3. Read the warnings it prints. Chahd needs at least 3 sessions (5 preferred), each with healthy, packet loss and outage on all 3 links. One session on one link is a smoke test, not a dataset.
 
-## 8. Fallback today
+## 8. Fallback
 
-There is no offline dashboard. If the API is unavailable, the dashboard shows *Service error* and keeps the last window. Restart the API: the **Recorded real** tab replays saved captures. If the API cannot start, show the evidence pack's saved requests and responses and a screen recording instead, and say so. Precomputed matching replies for an offline replay are not built yet.
+Two levels, from least to most severe:
+
+1. **The API restarts or is slow:** the dashboard shows *Service error* and keeps the last window. Restart it. The **Recorded real** tab replays saved captures with the model.
+2. **The API or the machine is unavailable: offline replay.** Build it **before** the demo, with the real model, and keep the file on a USB stick and on the presenting machine:
+   ```bash
+   .venv/bin/python scripts/offline_replay.py --recordings <recordings folder> --model /path/to/netdoctor_model.joblib --out replay.html
+   ```
+   Open `replay.html` in any browser. It needs no server, model, network or lab. It is the dashboard with the recorded windows and the answers the model gave, computed once when the file was built. A banner says it is an offline replay and names the model; only the *Recorded real* mode exists, and a window it has no answer for gets an error, never an invented state. Make the recordings from a dataset with `scripts/csv_to_recordings.py`, or use the collector's own recordings folder.
+
+Either way, say which one you are showing. An evidence pack (`scripts/evidence_pack.py`) holds the exact requests and responses, for the record.
 
 ## 9. Teardown
 

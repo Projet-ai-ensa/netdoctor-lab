@@ -52,13 +52,20 @@ Each step says what works today. Steps marked **pending** wait on a teammate's d
 | --- | --- | --- |
 | **Install** | `python -m pip install -r requirements.txt` (add `-r ml/requirements.txt` for the trained model) | Works |
 | **Deploy the lab** | `sudo containerlab deploy -t lab/topology.clab.yml`, see [lab/README.md](lab/README.md) | Works on a Linux host with Docker and Containerlab |
-| **Verify the lab** | `bash lab/tests/verify_lab.sh baseline`, failover steps in [lab/docs/TESTING.md](lab/docs/TESTING.md) | Evidence for this revision still to be captured |
+| **Verify the lab** | `bash lab/tests/verify_lab.sh baseline`, failover steps in [lab/docs/TESTING.md](lab/docs/TESTING.md) | Baseline, failover and recovery evidence from the lab VM is in `lab/evidence/` |
 | **Run experiments** | [experiments/README.md](experiments/README.md) | Hiba's automation is merged |
-| **Collect telemetry** | A collector must append schema 0.2 windows to the live file, see [api/README.md](api/README.md). Check its output with `python scripts/check_windows.py live.jsonl --live` | **Pending** (Saad). Example format: `data/fixtures/live_window_sample.jsonl` |
-| **Train** | `python ml/make_fake_data.py`, `python ml/save_model.py`, see [ml/README.md](ml/README.md) | Synthetic data only. No real results yet |
-| **Demo** | `python scripts/demo.py`, then open http://127.0.0.1:8000/ | Synthetic mode works. Live mode needs the collector |
+| **Collect telemetry** | `python scripts/collect_session.py` runs the collector, a healthy period and six faults. Check collector output with `python scripts/check_windows.py live.jsonl --live` | Merged. Three real sessions are in `data/real/`. Per-link RTT is empty in all three (cause unconfirmed) |
+| **Train** | `python scripts/finalize_dataset.py --data <folder> --output <csv>`, then `python ml/train_real.py --dataset <csv> --test-session <session>` (add `--final` once), see [ml/README.md](ml/README.md) | Done on the three real sessions. Logistic regression scores 1.000 on the held-out session (47 windows) and the rules score the same: **no ML advantage is claimed** |
+| **Demo** | `python scripts/demo.py --model <bundle> --recordings <folder>`, then open http://127.0.0.1:8000/. Check the bundle first with `python scripts/check_bundle.py` | Recorded real mode works with the real model. Live mode needs the collector running on the lab VM. If the API is down, use the offline replay (`scripts/offline_replay.py`) |
 | **Test** | `python -m pytest -q` | Works. CI runs it on every pull request, with and without a trained bundle |
 | **Teardown** | `sudo containerlab destroy -t lab/topology.clab.yml`, then stop the demo with Ctrl+C | Works |
+
+### Results and limits
+
+- **Model:** logistic regression, chosen on development sessions 1 and 2 before the test set was opened, bundle `nd-logistic_regression-1e24924a`. On the held-out session 3 (47 windows from 6 runs) it makes no error, and neither do Random Forest and the rule baseline. **The rules match the model, so no advantage of machine learning is claimed.** Models trained on synthetic data failed on the real sessions (macro-F1 0.14 to 0.51 on sessions 1 and 2, against 0.98 and 1.00 for the rules).
+- **Limits:** three sessions and one test session; session 3 has no `packet_loss` run on `r1_r3` and only 3 `link_down` windows on `r2_r3` (4 were dropped for too few probes); one loss severity (10 %); about 3 minutes of healthy time per session, not 25; per-link RTT is empty in every session. Results apply only to this topology and these two fault types.
+- **Not yet shown:** the dashboard running on the live feed of the lab during a fault and recovery. Recorded real mode and the offline replay use the real model on the real captures.
+- Details and the model record (version, checksums): [ml/README.md](ml/README.md).
 
 ### Demo from a clean clone
 
@@ -81,4 +88,7 @@ Until a real capture and a real trained model exist, the demo is synthetic and s
 | --- | --- |
 | `python scripts/check_windows.py FILE_OR_FOLDER [--live]` | Validates feature-window JSONL against the API's input rules. Run it on a collector's output before setting `NETDOCTOR_LIVE_PATH` or `NETDOCTOR_RECORDINGS_DIR`. Exit code 0 means no errors. |
 | `python scripts/evidence_pack.py capture.jsonl --out evidence/NAME` | Replays a capture through the API and saves the exact requests and responses, model provenance, commit, checksums and a summary of what the pack does not prove. |
+| `python scripts/check_bundle.py --bundle <bundle> --dataset <csv> --sessions <sessions> --expect-sha256 <hash>` | Verifies a trained bundle's checksum before opening it, its structure, and that the API and Chahd's predictor agree. Never reads labels. |
+| `python scripts/csv_to_recordings.py <csv> --out <folder>` | Turns a dataset into unlabeled recordings for the dashboard's Recorded real mode. |
+| `python scripts/offline_replay.py --recordings <folder> --model <bundle> --out replay.html` | **Fallback**: one self-contained HTML file with the recorded windows and the model's precomputed answers. Needs no server, model or network, and says on the page that it is an offline replay. |
 | `tests/test_parity.py` | Compares the API with Chahd's standalone predictor for every model kind. Needs scikit-learn, so it runs in the `trained-model` workflow. |
