@@ -12,7 +12,7 @@ Column order is exactly `ALL_COLUMNS`: metadata, features, quality, labels.
 | Column | Type | Meaning |
 | --- | --- | --- |
 | `schema_version` | string | `0.2`. Consumers must reject any other value. |
-| `run_id` | string | One experiment run. Unique per run. |
+| `run_id` | string | The labeling run: one experiment run, or a declared healthy interval. Unlabeled `transition` rows keep the collector's run id. |
 | `session_id` | string | One independent lab deployment. Shared by several runs. Splits are made by session. |
 | `window_start_utc` | ISO 8601 UTC, `Z` | Start of the window `[start, start+30 s)`. |
 | `phase` | `steady` \| `transition` | `steady` only if the window lies wholly inside the safe interval; training uses `steady` only. |
@@ -68,7 +68,7 @@ Column order is exactly `ALL_COLUMNS`: metadata, features, quality, labels.
 ## Labeling rule
 
 A window is `steady` and labeled with the fault only if `[window_start, window_start+30 s)` lies wholly inside
-`[effect_verified_utc + 10 s, restore_started_utc − 10 s]`. Windows outside that interval are `transition`, kept in raw and replay records, and excluded from training. Healthy controls use their declared steady interval. Failed or unverified runs are excluded.
+`[effect_verified_utc + 10 s, restore_started_utc − 10 s]`. Windows outside that interval are `transition`, kept in raw and replay records, and excluded from training. Healthy controls use a declared steady interval with evidence (see `telemetry/README.md`), kept 10 s clear of every fault interval of the session. Failed or unverified runs are excluded.
 
 ## Files
 
@@ -79,6 +79,6 @@ A window is `steady` and labeled with the fault only if `[window_start, window_s
 
 - [x] Publish the schema.
 - [x] Data dictionary (this file).
-- [ ] Dataset manifest with checksums.
-- [ ] Join verified experiment events to telemetry windows by run ID and UTC interval. Identify transition windows.
+- [x] Dataset manifest with checksums (`scripts/export_dataset.py` writes it next to the CSV).
+- [x] Join verified experiment events to telemetry windows by session and UTC interval. Identify transition windows. (Run ids differ between the collector and the experiment runner, so the join uses the shared `session_id`.)
 - [x] Small shareable example.
