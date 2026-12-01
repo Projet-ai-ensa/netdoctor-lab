@@ -125,7 +125,7 @@ function drawScene(){
 /* ---------- packets (illustrative animation) ---------- */
 const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 let packets=[],lastSpawn=0,lastTs=0,rafId=null;
-const SPEED=95;
+const SPEED=130; // scene units per second: about 4.5 s from client to server
 function routePts(r){return r.map(k=>GEO[k])}
 function segLens(pts){const L=[];for(let i=1;i<pts.length;i++)L.push(Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));return L}
 function posAt(pts,L,s){let i=0;while(i<L.length-1&&s>L[i]){s-=L[i];i++}const t=Math.min(1,s/L[i]);return[pts[i][0]+(pts[i+1][0]-pts[i][0])*t,pts[i][1]+(pts[i+1][1]-pts[i][1])*t]}
@@ -137,7 +137,7 @@ function dropDistance(route,linkId){ // distance along route to the middle of th
 function spawn(ts){
  const pts=routePts(anim.route),L=segLens(pts),total=L.reduce((x,y)=>x+y,0);
  const dd=dropDistance(anim.route,anim.drop);
- packets.push({s:0,pts,L,total,dropAt:(dd!==null&&Math.random()<0.45)?dd:null,deadAt:null,color:anim.route===ROUTE_ALT?COL.purple:COL.green});
+ packets.push({s:0,pts,L,total,route:anim.route,dropAt:(dd!==null&&Math.random()<0.45)?dd:null,deadAt:null,color:anim.route===ROUTE_ALT?COL.purple:COL.green});
  lastSpawn=ts}
 function frame(ts){
  rafId=requestAnimationFrame(frame);
@@ -158,11 +158,17 @@ function staticPackets(){ // reduced-motion: a few fixed packets along the route
  for(let i=1;i<=6;i++){const [x,y]=posAt(pts,L,tot*i/7);g.appendChild(svg('rect',{x:x-4,y:y-4,width:8,height:8,fill:anim.route===ROUTE_ALT?COL.purple:COL.green}))}}
 function startAnim(){if(reduce){staticPackets();return}if(!rafId){lastTs=performance.now();rafId=requestAnimationFrame(frame)}}
 
-function setAnim(state,link){ // state: result state or null (idle)
+function setAnim(state,link,reset){ // state: result state or null (idle); reset: drop every packet in flight
  const ok=state==='healthy'||state==='packet_loss'||state==='link_down';
- anim={state:ok?'ok':'idle',route:(state==='link_down'&&link==='r1_r3')?ROUTE_ALT:ROUTE_PRIMARY,
+ const next={state:ok?'ok':'idle',route:(state==='link_down'&&link==='r1_r3')?ROUTE_ALT:ROUTE_PRIMARY,
   drop:state==='packet_loss'?link:null,down:state==='link_down'?link:null};
- packets=[];drawScene();if(ok)startAnim()}
+ if(reset)packets=[];
+ else if(next.route!==anim.route&&next.route===ROUTE_ALT){
+  // The direct link just went down: packets still on the old route are lost where they are.
+  for(const p of packets)if(!p.deadAt&&p.route!==next.route)p.deadAt=lastTs||performance.now();}
+ // Otherwise keep the packets in flight: a packet needs several seconds to reach the server,
+ // far longer than the time between windows, so clearing them here would stop them near R1.
+ anim=next;drawScene();if(ok)startAnim()}
 
 /* ---------- result ---------- */
 function windowEnd(s){return new Date(new Date(s).getTime()+30000).toISOString().replace('.000Z','Z')}
@@ -238,7 +244,7 @@ function resetView(){
  for(const id of ['where','note','times','expected','gaps'])setText(id,'');
  for(const id of ['v-ospf','v-qual','v-where'])setText(id,'-');
  for(let i=1;i<=4;i++)$('m'+i).classList.remove('cur');[...$('prog').children].forEach(c=>c.classList.remove('on'));
- setText('caption','Waiting for a window.');setAnim(null,null)}
+ setText('caption','Waiting for a window.');setAnim(null,null,true)}
 
 function banner(extra,warn){const m=MODES[mode],b=$('banner');b.className='banner up '+(warn?'warn':m.cls);b.textContent=m.title+' · '+m.text+(extra?' '+extra:'')}
 
