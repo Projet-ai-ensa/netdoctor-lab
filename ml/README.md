@@ -2,7 +2,7 @@
 
 Predicts the network state (`healthy`, `packet_loss`, `link_down`) and the faulty link.
 
-**Status:** models are trained on synthetic data only. One real session (58 windows) exists and is used as a reality check, not as an evaluation. No real-network accuracy is claimed.
+**Status:** the demo model is trained on three real sessions (development: sessions 1 and 2) and evaluated once on a held-out real session (session 3). The rule baseline matches it, so no advantage of machine learning is claimed, and the results apply only to this topology and these two fault types.
 
 ## Run (from the project root)
 
@@ -68,9 +68,58 @@ Limits of the real data so far:
 
 - One session, 58 windows: no held-out session, no uncertainty by run, no split by session is possible.
 - One configured loss severity (10 %), so errors by severity cannot be reported. Only 16 healthy windows (about 3 minutes).
-- Session 01 has no per-link RTT: the router-side ping output was not read correctly (fixed since). Rebuilding the CSV from the raw files now recovers it (`scripts/build_real_dataset.py`), so rebuild every session the same way before choosing features.
+- Session 01 has no per-link RTT, and sessions 2 and 3 do not either, although a parser fix for BusyBox ping output was merged. The cause is unconfirmed (older code on the lab VM, or another output format). The columns are constant in every session, so training stays consistent, but they carry no information.
 - The loss of a downed link is unknown in the data (a ping through a downed interface cannot be sent), so the neighbor state carries the outage. The API accepts this (see `api/README.md`).
 - Results would apply only to this topology and these two fault types.
+
+## Results on real data: held-out test (session 3)
+
+**Setup.** Three real sessions (`data/real/`): 166 steady windows from 20 runs. **Development:** sessions 1 and 2 (115 windows). **Test:** session 3 (47 windows from 6 runs), opened **once** with `--final`. The split is by session. The model was chosen on development data (leave-one-session-out) before the test set was opened.
+
+- Chosen model: **logistic regression**, bundle `nd-logistic_regression-1e24924a`, SHA-256 `758af2bcb7bfc75572b62c60c3d1af76b6b48b1f2c868f0215560f1507f14426`.
+- Dataset SHA-256 (the CSV of all three sessions): `1e24924a69a5d329dad42b9c6eb8e5b1a105c9d6c0754b5d25a39e65811e4939`. Selection record: `selection.json`; test record: `metrics.json` and `test_predictions.csv` (in `ml/results/real/`, not in Git).
+
+Development results (leave-one-session-out on sessions 1 and 2):
+
+| Method | Macro-F1 | False alarms | Link accuracy | Joint accuracy |
+|---|---|---|---|---|
+| majority | 0.178 | 1.000 | 0.333 | 0.167 |
+| rules | 0.991 | 0.000 | 0.988 | 0.988 |
+| logistic_regression **(chosen)** | 0.963 | 0.000 | 0.952 | 0.952 |
+| random_forest | 0.886 | 0.167 | 0.917 | 0.917 |
+| boosting | 0.445 | 0.260 | 0.190 | 0.095 |
+
+**Test results (session 3):**
+
+| Method | Macro-F1 | False alarms | Link accuracy | Joint accuracy |
+|---|---|---|---|---|
+| majority | 0.185 | 1.000 | 0.469 | 0.250 |
+| rules | 1.000 | 0.000 | 1.000 | 1.000 |
+| logistic_regression **(chosen)** | 1.000 | 0.000 | 1.000 | 1.000 |
+| random_forest | 1.000 | 0.000 | 1.000 | 1.000 |
+| boosting | 0.368 | 0.067 | 0.281 | 0.062 |
+
+Confusion matrix of the chosen model, rows = true state, columns = predicted:
+
+| true \ predicted | healthy | packet_loss | link_down |
+|---|---|---|---|
+| healthy | 15 | 0 | 0 |
+| packet_loss | 0 | 14 | 0 |
+| link_down | 0 | 0 | 18 |
+
+**Reading.**
+
+- Logistic regression, Random Forest and the rule baseline all score 1.000 on this test session. **No advantage of machine learning can be claimed**: OSPF neighbor state and link loss already separate these classes.
+- Boosting fails on this small dataset (0.368 on test, 0.445 in development). Majority gives 0.185.
+- The models trained on **synthetic** data fail on the real sessions (see the section above), so the synthetic data was not a valid stand-in.
+
+**Limits of this test.**
+
+- One test session of 47 windows. A perfect score on so few windows does not show that the model generalizes, and no uncertainty estimate is possible.
+- Session 3 covers **6 of 7 classes**: there is no `packet_loss` run on `r1_r3`, so errors on that case are untested.
+- `link_down` on `r2_r3` has only **3 test windows**: 4 of its 7 windows had fewer than 20 end-to-end probes (the collector had a bad stretch during that run) and were excluded as insufficient data. In the API the model abstains on such windows.
+- Per-link RTT is empty in all three sessions. A parser fix was merged during the collection but the sessions still show it empty: the cause is unconfirmed (older code on the lab VM, or a ping output format the parser does not read). The columns are constant, so the models effectively use loss, OSPF neighbor state, end-to-end RTT and throughput.
+- One configured loss severity (10 %), about 3 minutes of healthy windows per session, and only this topology and these two fault types.
 
 ## Final protocol (real data)
 
@@ -84,6 +133,7 @@ The test session stays locked until step 3. Replace the session names with the r
 
 ## Remaining (needs real data)
 
-- [ ] Real dataset path and split manifest
-- [ ] Locked evaluation on an unseen real session
-- [ ] Errors by severity, model metadata and real model version
+- [x] Real dataset path and split record (`data/real/`, `selection.json` with the dataset checksum)
+- [x] Locked evaluation on an unseen real session (session 3, opened once)
+- [x] Model metadata and real model version (`nd-logistic_regression-1e24924a`)
+- [ ] Errors by severity: not possible, only one loss severity was collected
