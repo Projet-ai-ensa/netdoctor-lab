@@ -38,6 +38,33 @@ recordings/<run_id>.jsonl
 
 The live file is append-only across collector invocations; each recorded run gets its own JSONL file. Both window files contain only the five top-level schema 0.2 fields and exactly the 12 inference features. Windows are 30 seconds long, emitted every 10 seconds, and written only after completion. Missing values are JSON null. The collector's own capture manifest has mode real_telemetry and status captured; it is deliberately not an experiment manifest and cannot be used to label training data.
 
+## Finish a collection session
+
+Two builders can turn a collection into a training CSV. Both join labels by session and time:
+
+| | `scripts/build_real_dataset.py` | `scripts/export_dataset.py` |
+| --- | --- | --- |
+| Windows come from | rebuilt offline from each capture's `raw.jsonl`, with `neighbor_up` recomputed from the stored `vtysh` output | the recordings the collector wrote live |
+| Healthy windows come from | `healthy.csv`, written by `scripts/collect_session.py` (baseline PASS before and after) | a JSON file of declared healthy intervals, each with its evidence |
+| Writes | the CSV, steady windows only | the CSV (with `transition` rows) and its own manifest |
+
+`scripts/collect_session.py` produces what the first one reads, so for sessions it collected, use that:
+
+```bash
+python scripts/finalize_dataset.py --data /var/tmp/netdoctor   --output /var/tmp/netdoctor/windows_0.2.csv   --publish /path/to/shared/folder
+```
+
+`finalize_dataset.py` runs `scripts/build_real_dataset.py` (unchanged), then `scripts/dataset_manifest.py`, then copies the CSV, `windows_0.2.manifest.json` and a `SHA256SUMS` file into a new folder `<publish>/<csv name>_<UTC time>/`. It never overwrites a folder or changes an input. Use one tool per CSV: both write `<csv name>.manifest.json` next to the CSV, with different contents (`dataset_manifest.py` marks its file with `"generated_by"`).
+
+The manifest holds the SHA-256 of the CSV and of every input, the repository commit, window counts per class and per session, the topology revision of each session, why each fault run was or was not used, and a **parity check** of the windows the collector wrote live against the windows rebuilt from `raw.jsonl` (the dashboard and training should see the same data). Warnings never change the CSV; `--strict` turns them into exit code 1 and blocks `--publish`. They cover:
+
+- a session missing any of the 7 classes (healthy, plus loss and outage on each of 3 links), or fewer than 3 complete sessions;
+- less than **25 minutes (1500 s) of healthy windows in a session** (`--min-healthy-seconds`, 0 disables). This is Chahd's controlled baseline; `scripts/collect_session.py --healthy-seconds 1500` records it. Confirm with Chahd whether 25 minutes applies per session or to one session overall;
+- empty `neighbor_up` cells, windows with fewer than 20 end-to-end probes, a fault run without a `topology_revision`, or mixed topology revisions;
+- live windows that differ from the rebuilt ones.
+
+`scripts/dataset_manifest.py` can also be run on its own on an existing CSV built by `build_real_dataset.py`.
+
 ## Training export
 
 Only Hiba's verified experiment manifests with mode=real and status=accepted can label data. Never use the collector capture manifest as ground truth.
