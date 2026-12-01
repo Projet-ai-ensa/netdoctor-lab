@@ -121,6 +121,17 @@ sudo .venv/bin/python -m experiments.runner.local_lab --confirm-local-lab \
 4. Screenshots (UTC and model version visible): the health badge, healthy, fault, recovered, **STALE** (stop the collector for more than 20 s), an **insufficient data** window if you have one, and the **Recorded real** tab replaying the run.
 5. Keep the pack, the manifests, `verify_lab.sh` output and screenshots in the controlled team folder. Never commit raw captures or secrets.
 
+### Turning the run into labeled training data (Saad, Hiba)
+
+Only after the evidence is saved, and only from runs that were accepted. The collector and the experiment runner generate different run ids, so the labels join by **session and time**: the `--session-id` must be identical in the collector and in every experiment run (the commands above all use `session_01`).
+
+1. Write `healthy_intervals.json` for the periods when the lab was verified healthy (for example after the baseline PASS and before the first fault, and after a verified recovery). Each entry needs its `evidence`. The format is in [telemetry/README.md](../telemetry/README.md).
+2. Export:
+   ```bash
+   .venv/bin/python scripts/export_dataset.py      --recordings /var/tmp/netdoctor/recordings --manifests /var/tmp/netdoctor/runs      --captures /var/tmp/netdoctor/runs --healthy-intervals /var/tmp/netdoctor/healthy_intervals.json      --output release/dataset/windows_0.2.csv
+   ```
+3. Read the warnings it prints. Chahd needs at least 3 sessions (5 preferred), each with healthy, packet loss and outage on all 3 links. One session on one link is a smoke test, not a dataset.
+
 ## 8. Fallback today
 
 There is no offline dashboard. If the API is unavailable, the dashboard shows *Service error* and keeps the last window. Restart the API: the **Recorded real** tab replays saved captures. If the API cannot start, show the evidence pack's saved requests and responses and a screen recording instead, and say so. Precomputed matching replies for an offline replay are not built yet.
