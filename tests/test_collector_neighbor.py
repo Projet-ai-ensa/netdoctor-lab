@@ -38,9 +38,14 @@ def test_other_states_are_not_full(state):
     assert got == state.upper() and not got.startswith("FULL")
 
 
-@pytest.mark.parametrize("value", [{}, {"neighbors": {}}, {"neighbors": None}, {"error": "x"}, [], "text", None])
-def test_empty_or_unrecognized_output_stays_unknown(value):
+@pytest.mark.parametrize("value", [{}, {"neighbors": None}, {"error": "x"}, [], "text", None])
+def test_output_without_a_neighbors_table_stays_unknown(value):
     assert collector._find_neighbor_state(value, "3.3.3.3") is None
+
+
+def test_an_empty_neighbors_table_means_not_adjacent():
+    """A valid table with no neighbors is DOWN, the same answer scripts/build_real_dataset.py gives offline."""
+    assert collector._find_neighbor_state({"neighbors": {}}, "3.3.3.3") == "DOWN"
 
 
 def test_older_generic_shape_still_works():
@@ -164,7 +169,7 @@ def offline_builder():
     return module
 
 
-@pytest.mark.parametrize("value", [HEALTHY, R3_GONE, table(**{"3.3.3.3": "2-Way/DROther"}), table(**{"3.3.3.3": "Init/DROther"})])
+@pytest.mark.parametrize("value", [HEALTHY, R3_GONE, {"neighbors": {}}, {}, {"neighbors": None}, table(**{"3.3.3.3": "2-Way/DROther"}), table(**{"3.3.3.3": "Init/DROther"})])
 def test_collector_and_offline_builder_agree(value):
     """scripts/build_real_dataset.py recomputes neighbor_up from raw output: both must reach the same answer."""
     builder = offline_builder()

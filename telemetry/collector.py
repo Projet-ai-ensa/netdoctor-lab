@@ -68,12 +68,13 @@ def _frr_table_state(value, router_id: str) -> str | None:
     """State of one neighbor in FRR's `show ip ospf neighbor json` table.
 
     The table is {"neighbors": {"<neighbor router id>": [{"nbrState": "Full/DR", ...}]}}. A neighbor
-    missing from a non-empty table is not adjacent, so it is DOWN, not unknown: otherwise the live
-    windows would carry null exactly when a link fails and the API would abstain. An empty or
-    unrecognized table stays unknown (None).
+    missing from the table, even an empty one, is not adjacent, so it is DOWN, not unknown: otherwise
+    the live windows would carry null exactly when a link fails and the API would abstain. Output
+    without a "neighbors" table stays unknown (None). This matches scripts/build_real_dataset.py,
+    which recomputes neighbor_up offline for training, so the live feed and the dataset agree.
     """
     table = value.get("neighbors") if isinstance(value, dict) else None
-    if not isinstance(table, dict) or not table:
+    if not isinstance(table, dict):
         return None
     entries = table.get(router_id)
     if not entries:
