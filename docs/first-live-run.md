@@ -154,7 +154,7 @@ Ctrl+C the API and the collector, then `sudo containerlab destroy -t lab/topolog
 | *Waiting for data* | The collector has not written a window yet, or the API was started with another `NETDOCTOR_LIVE_PATH` | Wait 40 s. `ls -l` the live file. The API reads its paths once at start, so restart it after changing them. |
 | *Live source unavailable* | A completed line is invalid, run IDs mixed, timestamps not increasing, or a window ends in the future | `scripts/check_windows.py FILE --live` names the line. Compare `date -u` on the VM. |
 | STALE in red | No new window for more than 20 s after the last one ended | Is the collector running? In normal operation the age stays between 8 s and about 18 s, so the margin is thin. A single slow cycle can trip it. Report it. |
-| *Model abstained* | Fewer than 20 end-to-end probes, or a required measurement is `null` | The reasons are on screen. Null neighbor state points at the `vtysh` JSON shape. |
+| *Model abstained* | Fewer than 20 end-to-end probes, or a required measurement is `null`. A downed link's loss is allowed to be `null` (its neighbor is 0), anything else is a gap | The reasons are on screen. Null neighbor state points at the `vtysh` JSON shape. |
 | `rule_baseline` badge | No bundle was found | `/v1/health` shows the reason. Pass `--model`. |
 | Healthy during a real fault | The window has not filled yet, or the model misses it | Wait one window. Keep the case: it is a finding, not something to hide. |
 | *Packet loss* at the start of a link outage | OSPF has not declared the neighbor dead yet (dead interval about 40 s) | Compare `neighbor_up` in the windows with `show ip ospf neighbor` on R1. Expected, see step 4. |

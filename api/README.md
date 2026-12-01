@@ -25,6 +25,8 @@ python -m uvicorn api.app:app --host 127.0.0.1 --port 8000     # dashboard at ht
 ## Predict request and response
 `{schema_version, window_start_utc, run_id?, e2e_probes, features{...}}`. `e2e_probes` is a data-quality indicator: fewer than 20 gives `insufficient_data`. It is never a predictor.
 Validation (HTTP 422): wrong schema version, unknown feature, any extra top-level field (`phase`, `truth`, `severity`, labels), UTC not exactly `YYYY-MM-DDTHH:MM:SSZ`, non-finite numbers, values outside range (loss 0..100, neighbor_up 0..1, RTT and throughput non-negative), bad `run_id`.
+**Required measurements.** The API abstains (`insufficient_data`, with the reasons) when `e2e_probes` is below 20, when end-to-end loss is missing, when any link's OSPF `neighbor_up` is missing, or when a link's loss is missing **while its neighbor is up**. A link whose neighbor is down (`neighbor_up` = 0) may have unknown loss: a probe through a downed interface cannot be sent, so the collector records it as unknown (all 21 real outage windows of session 01), and the down neighbor is the evidence. The gap still appears in `data_gaps`. RTT and throughput are never required.
+
 Response: `status` (`ok` or `insufficient_data`), `state`, `link_id`, `confidence` (a model score, not a probability of being correct), `model_version`, `model_kind`, `data_gaps`, `reasons`. Fixtures: `data/fixtures/api_request.json`, `api_response.json`.
 
 ## Live and recorded sources
