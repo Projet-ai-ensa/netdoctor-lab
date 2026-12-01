@@ -1,0 +1,38 @@
+=== Disabling R1-R3 link ===
+Tue Dec  1 09:42:49 AM UTC 2026
+=== Waiting for OSPF convergence ===
+=== Checking failover ===
+Checking NetDoctor failover
+PASS: r1 peer 2.2.2.2 on eth1 (full)
+PASS: r2 peer 1.1.1.1 on eth1 (full)
+PASS: r2 peer 3.3.3.3 on eth2 (full)
+PASS: r3 peer 2.2.2.2 on eth1 (full)
+PASS: r1 peer 3.3.3.3 on eth2 (not-full)
+PASS: r3 peer 1.1.1.1 on eth2 (not-full)
+PASS: r1 routes to 10.10.3.10 via 10.0.12.2
+PASS: r3 routes to 10.10.1.10 via 10.0.23.1
+PASS: r2 routes to 10.10.3.10 via 10.0.23.2
+PASS: r2 routes to 10.10.1.10 via 10.0.12.1
+PASS: client routes to 10.10.3.10 via 10.10.1.1
+PASS: server routes to 10.10.1.10 via 10.10.3.1
+PING 10.10.3.10 (10.10.3.10) 56(84) bytes of data.
+64 bytes from 10.10.3.10: icmp_seq=1 ttl=61 time=0.111 ms
+64 bytes from 10.10.3.10: icmp_seq=2 ttl=61 time=0.134 ms
+64 bytes from 10.10.3.10: icmp_seq=3 ttl=61 time=0.084 ms
+64 bytes from 10.10.3.10: icmp_seq=4 ttl=61 time=0.083 ms
+64 bytes from 10.10.3.10: icmp_seq=5 ttl=61 time=0.088 ms
+
+--- 10.10.3.10 ping statistics ---
+5 packets transmitted, 5 received, 0% packet loss, time 4075ms
+rtt min/avg/max/mdev = 0.083/0.100/0.134/0.019 ms
+PING 10.10.1.10 (10.10.1.10) 56(84) bytes of data.
+64 bytes from 10.10.1.10: icmp_seq=1 ttl=61 time=0.273 ms
+64 bytes from 10.10.1.10: icmp_seq=2 ttl=61 time=0.069 ms
+64 bytes from 10.10.1.10: icmp_seq=3 ttl=61 time=0.093 ms
+64 bytes from 10.10.1.10: icmp_seq=4 ttl=61 time=0.089 ms
+64 bytes from 10.10.1.10: icmp_seq=5 ttl=61 time=0.085 ms
+
+--- 10.10.1.10 ping statistics ---
+5 packets transmitted, 5 received, 0% packet loss, time 4106ms
+rtt min/avg/max/mdev = 0.069/0.121/0.273/0.076 ms
+PASS: NetDoctor failover
