@@ -46,7 +46,7 @@ Group train/test splits by experiment run and keep related sessions together. Fi
 
 ## Run it end to end
 
-Each step says what works today. Steps marked **pending** wait on a teammate's deliverable. Use a Linux host or WSL2. The API and dashboard also run on Windows.
+Each step says what works today. Steps marked **pending** wait on a teammate's deliverable. Use a Linux host or WSL2. The API and dashboard also run on Windows. For the first session on the real lab (lab, fault, collector, API and dashboard together, with the evidence to collect), follow [docs/first-live-run.md](docs/first-live-run.md).
 
 | Step | Command or document | Status |
 | --- | --- | --- |
