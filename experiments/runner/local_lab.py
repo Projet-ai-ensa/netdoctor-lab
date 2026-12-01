@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from uuid import uuid4
 
 from experiments.runner.eventlog import log_event, utc_timestamp
@@ -125,7 +125,12 @@ def run_lab(args):
                 result["injection_ok"] = start is not None and "hold_completed" in timestamps
                 result["cleanup"] = {"success": restored}
                 if restored:
-                    result["restored_at"] = timestamps["restored"].isoformat()
+                    result["restored_at"] = (
+                        timestamps["restored"]
+                        .astimezone(timezone.utc)
+                        .isoformat(timespec="milliseconds")
+                        .replace("+00:00", "Z")
+                    )
                     checkpoint()
                     recovery_started = time.monotonic()
                     recovery_deadline = recovery_started + args.recovery_timeout
