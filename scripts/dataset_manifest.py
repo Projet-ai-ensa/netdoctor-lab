@@ -217,6 +217,7 @@ def build_manifest(data: Path, csv_path: Path, min_healthy_seconds: int) -> dict
         healthy_info = {"file": str(healthy_file), "sha256": sha256_file(healthy_file), "periods": read_csv(healthy_file)}
 
     return {
+        "generated_by": "scripts/dataset_manifest.py",
         "dataset_schema_version": "0.2",
         "created_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "repository": git_state(),

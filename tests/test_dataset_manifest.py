@@ -152,6 +152,7 @@ def test_manifest_counts_checksums_and_provenance(collection):
     raw = m["captures"][0]
     assert raw["raw_sha256"] == hashlib.sha256((collection / "captures" / SESSION / RUN / "raw.jsonl").read_bytes()).hexdigest()
     assert m["repository"]["commit"] and m["healthy_periods"]["periods"][0]["session_id"] == SESSION
+    assert m["generated_by"] == "scripts/dataset_manifest.py"  # not to be confused with export_dataset.py's manifest
 
 
 def test_fault_runs_list_why_each_run_was_or_was_not_used(collection):
