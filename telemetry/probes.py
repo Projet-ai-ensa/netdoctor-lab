@@ -9,7 +9,9 @@ from datetime import datetime, timezone
 from typing import Any
 
 PING_LOSS = re.compile(r"(\d+(?:\.\d+)?)% packet loss")
-PING_RTT = re.compile(r"=\s*([\d.]+)/([\d.]+)/([\d.]+)/([\d.]+)\s*ms")
+# iputils: "rtt min/avg/max/mdev = a/b/c/d ms". BusyBox (the FRR router containers): "round-trip min/avg/max = a/b/c ms",
+# with no deviation. macOS: "round-trip min/avg/max/stddev = a/b/c/d ms". The deviation is optional.
+PING_RTT = re.compile(r"=\s*([\d.]+)/([\d.]+)/([\d.]+)(?:/([\d.]+))?\s*ms")
 PING_COUNTS = re.compile(r"(\d+)\s+packets transmitted,\s*(\d+)\s+(?:packets )?received")
 DIG_TIME = re.compile(r"Query time:\s*(\d+)\s*msec")
 
@@ -22,7 +24,7 @@ def parse_ping(text: str) -> dict:
         "packet_loss_pct": float(loss.group(1)) if loss else None,
         "rtt_mean_ms": float(rtt.group(2)) if rtt else None,
         "rtt_max_ms": float(rtt.group(3)) if rtt else None,
-        "rtt_std_ms": float(rtt.group(4)) if rtt else None,
+        "rtt_std_ms": float(rtt.group(4)) if rtt and rtt.group(4) else None,
         "packets_sent": int(counts.group(1)) if counts else None,
         "packets_received": int(counts.group(2)) if counts else None,
     }

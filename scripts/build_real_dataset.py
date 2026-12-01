@@ -6,7 +6,7 @@
 Offline only; input files are never modified. Differences from export_dataset.py:
 * captures and fault manifests are joined by session_id and UTC time, because the
   collector and the fault runner create different run_id values;
-* neighbor_up is recomputed from the vtysh output stored in raw.jsonl;
+* neighbor_up is recomputed from the vtysh output stored in raw.jsonl, and each probe's RTT from the stored ping text;
 * healthy labels come from healthy.csv (periods with a passing baseline before and after).
 Only steady windows are written. Windows use the same code and labeling rule as telemetry/.
 """
@@ -23,6 +23,7 @@ sys.path.insert(0, str(ROOT))
 
 from data.schema import ALL_COLUMNS  # noqa: E402
 from telemetry.dataset import _label_window  # noqa: E402
+from telemetry.probes import parse_ping  # noqa: E402
 from telemetry.windows import build_window, parse_timestamp  # noqa: E402
 
 MIN_FAULT_SECONDS = 90
@@ -58,8 +59,27 @@ def read_raw(path):
                       for o in row["observations"]]
             known = all(s is not None for s in states)
             row["neighbor_up"] = int(all(s.startswith("FULL") for s in states)) if known else None
+        elif row.get("kind") == "probe":
+            fill_rtt_from_output(row)
         rows.append(row)
     return rows
+
+
+def fill_rtt_from_output(row):
+    """Recompute a probe's RTT from the ping text stored in the capture.
+
+    rtt_ms in a probe row was parsed when it was captured. Captures made before the parser read
+    BusyBox ping ("round-trip min/avg/max = a/b/c ms", used by the FRR router containers) have it
+    empty on every per-link probe, although the ping text is stored. Only a probe that completed
+    and received a reply gets an RTT, and an RTT already stored is never replaced by a missing one.
+    """
+    command = row.get("command")
+    if not isinstance(command, dict) or command.get("status") != "completed":
+        return
+    parsed = parse_ping(f"{command.get('stdout') or ''}\n{command.get('stderr') or ''}")
+    sent, received = parsed["packets_sent"], parsed["packets_received"]
+    if sent and received and parsed["rtt_mean_ms"] is not None:
+        row["rtt_ms"] = parsed["rtt_mean_ms"]
 
 
 def capture_windows(capture):
