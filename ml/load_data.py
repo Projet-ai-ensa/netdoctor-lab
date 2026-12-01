@@ -18,13 +18,17 @@ def load(path="ml/fake_windows.csv"):
     missing = [c for c in needed if c not in data.columns]
     assert not missing, f"Missing columns: {missing}"
 
+    # transition windows have no label, so keep steady windows before checking
+    data = data[data["phase"] == "steady"].reset_index(drop=True)
+    assert len(data), "No steady windows in this file"
+
     assert data["state"].isin(STATES).all(), "Unknown state"
     assert data["link_id"].isin(LINKS + ["none"]).all(), "Unknown link_id"
     healthy = data["state"] == "healthy"
     no_link = data["link_id"] == "none"
     assert (healthy == no_link).all(), "state and link_id disagree"
 
-    return data[data["phase"] == "steady"].reset_index(drop=True)
+    return data
 
 
 def split(data, test_session="s5"):
