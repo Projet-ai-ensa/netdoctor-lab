@@ -202,6 +202,24 @@
           "severity_pct": {"const": null}
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {"const": "accepted"}
+        },
+        "required": ["status"]
+      },
+      "then": {
+        "properties": {
+          "restored_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          }
+        },
+        "required": ["restored_at"]
+      }
     }
   ]
 }

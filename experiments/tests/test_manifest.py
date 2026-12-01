@@ -16,14 +16,20 @@ TIME = "2026-11-30T12:00:00Z"
 def test_manifest_schema_and_legacy_modes():
     Draft202012Validator.check_schema(json.loads(SCHEMA_PATH.read_text(encoding="utf-8")))
     for mode in ("simulated", "dry-run", "mock"):
-        manifest = build_manifest({"status": "accepted"}, {
-            "run_id": "run",
-            "session_id": "session",
-            "topology_revision": "revision",
-            "scenario_id": "healthy",
-            "fault_type": "none",
-            "mode": mode,
-        })
+        manifest = build_manifest(
+            {
+                "status": "accepted",
+                "restored_at": "2026-11-30T23:00:00.000Z",
+            },
+            {
+                "run_id": "run",
+                "session_id": "session",
+                "topology_revision": "revision",
+                "scenario_id": "healthy",
+                "fault_type": "none",
+                "mode": mode,
+            },
+        )
         assert validate_manifest(manifest)
         assert not is_eligible_for_dataset(manifest)
 
@@ -124,13 +130,19 @@ def test_local_docker_environment(monkeypatch):
 
 
 def test_manifest_rejects_malformed_timestamp():
-    manifest = build_manifest({"status": "accepted"}, {
-        "run_id": "run",
-        "session_id": "session",
-        "topology_revision": "revision",
-        "scenario_id": "healthy",
-        "fault_type": "healthy",
-        "started_at": "yesterday",
-    })
+    manifest = build_manifest(
+        {
+            "status": "accepted",
+            "restored_at": "2026-11-30T23:00:00.000Z",
+        },
+        {
+            "run_id": "run",
+            "session_id": "session",
+            "topology_revision": "revision",
+            "scenario_id": "healthy",
+            "fault_type": "healthy",
+            "started_at": "yesterday",
+        },
+    )
     with pytest.raises(ValueError, match="date-time"):
         validate_manifest(manifest)
