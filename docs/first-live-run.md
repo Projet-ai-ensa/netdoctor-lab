@@ -2,7 +2,7 @@
 
 One session on the Linux VM that hosts the Containerlab lab. It proves the chain end to end and produces the evidence the V2 guide asks for.
 
-**What is already validated, and what is not.** Imrane ran the lab itself on the VM (`lab/evidence/`, repository commit `2120ac5`, Containerlab 0.83.0): the baseline and the post-recovery baseline passed, and iperf3 measured about 5.2 Gbit/s. **The recorded failover check failed**: the R1-R3 adjacency was still `Full` with 36 s of dead time left, which means the check ran before OSPF noticed the outage, and no passing re-run is recorded. The collector, the experiment runner and the API have **not** run against the real lab yet. Treat every step as a check, not a formality, and write down what differs from this page.
+**What is already validated, and what is not.** Imrane ran the lab itself on the VM (`lab/evidence/`, Containerlab 0.83.0). On 2026-11-30 (repository commit `2120ac5`) the baseline and the post-recovery baseline passed, and iperf3 measured about 5.2 Gbit/s. The first failover check **failed** (`failover.txt`: the R1-R3 adjacency was still `Full` with 36 s of dead time left, so the check ran before OSPF noticed the outage). On 2026-12-01 the re-run **passed** (`failover-pass.txt`: R1-R3 `not-full` on both ends, routes via R2, ping passing through R2) and the baseline returned afterwards (`recovery-after-failover.txt`). The collector, the experiment runner and the API have **not** run against the real lab yet; Hiba's PR says real Containerlab validation of the runner is still pending. Treat every step as a check, not a formality, and write down what differs from this page.
 
 | Who | Does |
 | --- | --- |
@@ -31,7 +31,7 @@ sudo bash lab/tests/verify_lab.sh baseline
 
 **Pass:** the baseline verifier exits 0 (OSPF neighbors Full, client and server reach each other). Do not continue until it does.
 
-Also settle the failover first. The recorded failover run in `lab/evidence/failover.txt` failed because it was too early. Repeat the failover procedure in [lab/docs/TESTING.md](../lab/docs/TESTING.md) and wait **longer than the OSPF dead interval (about 40 s)** before pressing Enter. Commit the passing output next to the failed one. Without it, the claim "traffic switches via R2" has no evidence.
+The failover itself is already evidenced (`lab/evidence/failover-pass.txt`). Repeat the procedure in [lab/docs/TESTING.md](../lab/docs/TESTING.md) only if the lab was redeployed, and wait **longer than the OSPF dead interval (about 40 s)** before checking: the first attempt failed because it was too early. The evidence does not record how long the passing run waited, so note it when you repeat it.
 
 ## 2. API and dashboard (Yahya), terminal A
 
@@ -68,7 +68,7 @@ Prefix with `sudo` only if your account cannot use Docker. Note the printed `run
 
 ## 4. Link outage (Hiba)
 
-Only after the baseline and a stable healthy dashboard. Use at least 90 s so the dataset gets steady windows.
+Only after the baseline and a stable healthy dashboard. The runner now rejects `--seconds` below 90 (the default), so the dataset gets steady windows. The older example in `experiments/README.md` that uses `--seconds 30` and `20` no longer works: use 90.
 
 ```bash
 revision=$(git rev-parse HEAD)
@@ -85,7 +85,7 @@ While the fault is active, Imrane runs `sudo bash lab/tests/verify_lab.sh failov
 
 ## 5. Recovery
 
-The runner restores the interface and verifies recovery. Then:
+The runner restores the interface, then checks recovery every 5 s for up to 90 s (`--recovery-timeout`, default 90 s; each check is in the event log). Then:
 
 ```bash
 sudo bash lab/tests/verify_lab.sh baseline
