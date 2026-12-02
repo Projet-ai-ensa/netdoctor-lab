@@ -5,7 +5,7 @@
 [![Checks](https://github.com/Projet-ai-ensa/netdoctor-lab/actions/workflows/checks.yml/badge.svg)](https://github.com/Projet-ai-ensa/netdoctor-lab/actions/workflows/checks.yml)
 [![Trained model](https://github.com/Projet-ai-ensa/netdoctor-lab/actions/workflows/trained-model.yml/badge.svg)](https://github.com/Projet-ai-ensa/netdoctor-lab/actions/workflows/trained-model.yml)
 
-[Run the recorded demo](docs/demo.md) · [Test the project](tests/README.md) · [Read the evaluation](ml/README.md#results-on-real-data-held-out-test-session-3) · [Run on the lab VM](docs/first-live-run.md)
+[Run the recorded demo](docs/demo.md) · [Test the project](tests/README.md) · [Read the evaluation](ml/README.md#results-on-real-data-held-out-test-session-3) · [Run on the lab VM](docs/first-live-run.md) · [Explore the product roadmap](docs/product-roadmap.md)
 
 ## Project thesis
 
@@ -55,6 +55,50 @@ The three FRRouting routers share OSPF Area 0. R1–R3 is the direct path, and R
 
 See [module interfaces](docs/interfaces.md) for the handoffs. The dashboard serves diagnoses over a loopback-only API. Routing and restoration are checked independently of the model output.
 
+### Diagnosis and validation flow
+
+```mermaid
+flowchart LR
+    classDef lab fill:#DDDDD8,stroke:#A8A8A0,color:#434339
+    classDef data fill:#9CE6FF,stroke:#4FB1D3,color:#1C4657
+    classDef brain fill:#FFE86D,stroke:#CBB333,color:#574900
+    classDef out fill:#B3E65F,stroke:#84AC43,color:#2F440B
+    classDef guard fill:#FFB575,stroke:#CA7933,color:#542700
+
+    subgraph lab_env ["Containerlab: 3 FRRouting routers, OSPF Area 0"]
+        r1["R1"]:::lab
+        r2["R2"]:::lab
+        r3["R3"]:::lab
+        r1 ---|"direct link"| r3
+        r1 --- r2
+        r2 --- r3
+    end
+
+    runner["Experiment runner: timestamps, cleanup, recovery records"]:::lab
+    tele["Telemetry: 30s windows, 10s stride. Probes, throughput, OSPF neighbor state, per-link loss"]:::data
+    ds["Dataset: labeled steady windows joined by session and UTC time"]:::data
+    gate{"Abstain? Missing measurements or fewer than 20 probes"}:::guard
+    rules["Rule baseline"]:::brain
+    ml["Logistic regression, selected by leave-one-session-out"]:::brain
+    api["Inference API, loopback only"]:::out
+    dash["Dashboard: state, likely link, model provenance, data quality, replay"]:::out
+    verify["Independent check of routing and restoration"]:::guard
+
+    runner --> lab_env
+    lab_env --> tele
+    tele --> ds
+    ds --> ml
+    tele --> gate
+    gate -->|"enough data"| rules
+    gate -->|"enough data"| ml
+    gate -->|"insufficient"| api
+    rules --> api
+    ml --> api
+    api --> dash
+    lab_env -.-> verify
+    verify -.-> dash
+```
+
 ## Held-out results
 
 The three committed sessions contain 166 steady windows. Four windows from session 3 had insufficient probe coverage. Sessions 1 and 2 supplied 115 development windows, and session 3 supplied 47 scored windows across six runs. The published evaluation selected logistic regression using leave-one-session-out validation on the development sessions before scoring session 3.
@@ -66,6 +110,10 @@ The three committed sessions contain 166 steady windows. Four windows from sessi
 | Random Forest | 1.000 | 0.000 | 1.000 | 1.000 |
 
 Joint fault accuracy requires both the correct state and the correct link on fault windows. The held-out session contains 15 healthy, 14 packet-loss, and 18 link-down windows. It has no R1–R3 packet-loss run, and only three scored R2–R3 outage windows. The study used one configured loss severity (10%), about three minutes of healthy operation per session, and one topology. Per-link RTT is empty in all three datasets. A dashboard run on a live feed through fault and recovery still needs independent evidence. [Full evaluation and model record](ml/README.md#results-on-real-data-held-out-test-session-3).
+
+## Beyond the lab
+
+The proposed read-only pilot would help campus IT and managed network operators isolate faults faster and attach evidence to their existing tickets. The [product roadmap](docs/product-roadmap.md) covers multi-site architecture, validation gaps, and how to test the value of a paid pilot.
 
 ## Verification
 
