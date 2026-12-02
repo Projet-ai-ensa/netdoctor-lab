@@ -2,7 +2,7 @@
 
 Predicts the network state (`healthy`, `packet_loss`, `link_down`) and the faulty link.
 
-**Status:** the demo model is trained on three real sessions (development: sessions 1 and 2) and evaluated once on a held-out real session (session 3). The rule baseline matches it, so no advantage of machine learning is claimed, and the results apply only to this topology and these two fault types.
+The Recorded real demo uses logistic regression fitted on sessions 1 and 2. Session 3 was held out for evaluation. The rule baseline matches the model on that session. Rebuild the bundle from the committed CSVs using the [recorded demo guide](../docs/demo.md).
 
 ## Run (from the project root)
 
@@ -30,8 +30,7 @@ Predicts the network state (`healthy`, `packet_loss`, `link_down`) and the fault
 | Random Forest | 1.000 | 0.000 | 1.000 |
 | Boosting | 0.996 | 0.012 | 1.000 |
 
-Random Forest is used in the demo. The rule baseline also scores 1.000 on the
-synthetic test session, so ML shows no advantage on this data. That test session
+The trained-model CI workflow builds a synthetic Random Forest bundle. The rule baseline also scores 1.000 on the synthetic test session. That test session
 was already viewed before boosting was added.
 
 Feature importance (drop in macro-F1): link loss 0.276, end-to-end 0.133,

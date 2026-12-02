@@ -31,7 +31,7 @@ sudo bash lab/tests/verify_lab.sh baseline
 
 **Pass:** the baseline verifier exits 0 (OSPF neighbors Full, client and server reach each other). Do not continue until it does.
 
-Also settle the failover first. The recorded failover run in `lab/evidence/failover.txt` failed because it was too early. Repeat the failover procedure in [lab/docs/TESTING.md](../lab/docs/TESTING.md) and wait **longer than the OSPF dead interval (about 40 s)** before pressing Enter. Commit the passing output next to the failed one. Without it, the claim "traffic switches via R2" has no evidence.
+Repeat the failover procedure in [lab/docs/TESTING.md](../lab/docs/TESTING.md) and wait **longer than the OSPF dead interval (about 40 s)** before pressing Enter. Compare this run with the [captured passing failover output](../lab/evidence/failover-pass.txt). The earlier attempt in [failover.txt](../lab/evidence/failover.txt) checked before the adjacency timed out.
 
 ## 2. API and dashboard (Yahya), terminal A
 
@@ -174,4 +174,4 @@ Ctrl+C the API and the collector, then `sudo containerlab destroy -t lab/topolog
 
 ## What this run does and does not prove
 
-It shows the chain works on one topology with the faults above. A good run is **not** a measured accuracy: for that, Chahd needs several independent sessions with verified labels, a frozen split and a held-out evaluation. Say "worked in this run", never "is accurate".
+It shows the chain works on one topology with the faults above. Report the checks observed in this run. For diagnosis accuracy, cite the separate [held-out evaluation](../ml/README.md#results-on-real-data-held-out-test-session-3).
